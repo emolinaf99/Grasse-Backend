@@ -256,8 +256,8 @@ const createDefaultAdmin = async () => {
 
     if (adminCount === 0) {
       await User.create({
-        email: 'admin@grasse.com',
-        password: 'Ares442*',
+        email: 'admin@grassehouse.co',
+        password: 'Grasse2026*',
         first_name: 'Admin',
         last_name: 'Sistema',
         role: 'admin',

@@ -46,6 +46,10 @@ const port = process.env.PORT || 3000;
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Configurar trust proxy para Nginx
+// Esto permite que Express confíe en los headers X-Forwarded-* enviados por Nginx
+app.set('trust proxy', 1);
+
 // Configuración de seguridad
 app.use(helmetConfig);
 
@@ -53,10 +57,12 @@ app.use(helmetConfig);
 const allowedOrigins = [
   process.env.FRONTEND_URL || 'http://localhost:5173',
   'https://grassehouse.co',
-  'https://www.grassehouse.co'
+  'https://www.grassehouse.co',
+  'http://localhost:5173'
 ];
 
-app.use('/api', cors({
+// Aplicar CORS globalmente a todas las rutas
+app.use(cors({
   origin: function (origin, callback) {
     // Permitir peticiones sin origin (como Postman o mobile apps)
     if (!origin) return callback(null, true);
@@ -64,10 +70,13 @@ app.use('/api', cors({
     if (allowedOrigins.indexOf(origin) !== -1) {
       callback(null, true);
     } else {
+      console.log('🚫 Origin bloqueado por CORS:', origin);
       callback(new Error('Not allowed by CORS'));
     }
   },
-  credentials: true
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
 }));
 
 // Rate limiting
