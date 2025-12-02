@@ -1,6 +1,7 @@
 import User from './User.js';
 import Category from './Category.js';
 import Product from './Product.js';
+import ProductImage from './ProductImage.js';
 import Cart from './Cart.js';
 import Favorite from './Favorite.js';
 import { Order, OrderItem } from './Order.js';
@@ -65,6 +66,10 @@ Fragrance.hasMany(Cart, { foreignKey: 'fragrance_id', as: 'cartItems' });
 Product.belongsTo(Category, { foreignKey: 'category_id', as: 'category' });
 Category.hasMany(Product, { foreignKey: 'category_id', as: 'products' });
 
+// Product → Images (un producto puede tener múltiples imágenes)
+Product.hasMany(ProductImage, { foreignKey: 'product_id', as: 'images' });
+ProductImage.belongsTo(Product, { foreignKey: 'product_id', as: 'product' });
+
 // Product → Favorites/Cart (un producto puede estar en favoritos/carrito)
 Product.hasMany(Favorite, { foreignKey: 'product_id', as: 'favorites' });
 Product.hasMany(Cart, { foreignKey: 'product_id', as: 'cartItems' });
@@ -98,6 +103,7 @@ export {
   User,
   Category,
   Product,
+  ProductImage,
   Cart,
   Favorite,
   Order,

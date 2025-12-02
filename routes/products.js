@@ -123,10 +123,14 @@ router.get('/:id', optionalAuth, getProductById);
 // ==========================================
 
 // Crear producto (admin)
+// Acepta main_image (1 PNG para 360°) y gallery_images (hasta 4 normales)
 router.post('/',
   authenticate,
   authorize('admin'),
-  upload.single('main_image'),
+  upload.fields([
+    { name: 'main_image', maxCount: 1 },      // Una sola imagen principal PNG para 360°
+    { name: 'gallery_images', maxCount: 4 }   // Hasta 4 imágenes normales de galería
+  ]),
   handleMulterError,
   createProductValidation,
   createProduct
@@ -136,7 +140,10 @@ router.post('/',
 router.put('/:id',
   authenticate,
   authorize('admin'),
-  upload.single('main_image'),
+  upload.fields([
+    { name: 'main_image', maxCount: 1 },      // Una sola imagen principal PNG para 360°
+    { name: 'gallery_images', maxCount: 4 }   // Hasta 4 imágenes normales de galería
+  ]),
   handleMulterError,
   updateProductValidation,
   updateProduct

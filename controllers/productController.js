@@ -1,4 +1,4 @@
-import { Product, Category, House, Fragrance } from '../models/associations.js';
+import { Product, ProductImage, Category, House, Fragrance } from '../models/associations.js';
 import { validationResult } from 'express-validator';
 import { Op } from 'sequelize';
 import fs from 'fs/promises';
@@ -97,6 +97,10 @@ export const getAllProducts = async (req, res) => {
           model: Category,
           as: 'category',
           attributes: ['id', 'name']
+        },
+        {
+          model: ProductImage,
+          as: 'images'
         }
       ],
       order: [[sortBy, sortOrder.toUpperCase()]],
@@ -143,6 +147,10 @@ export const getProductById = async (req, res) => {
           as: 'category',
           attributes: ['id', 'name']
         },
+        {
+          model: ProductImage,
+          as: 'images'
+        }
       ]
     });
 
@@ -214,6 +222,10 @@ export const getNewProducts = async (req, res) => {
           model: Category,
           as: 'category',
           attributes: ['id', 'name']
+        },
+        {
+          model: ProductImage,
+          as: 'images'
         }
       ],
       order: [[sortBy, sortOrder.toUpperCase()]],
@@ -289,6 +301,10 @@ export const getSaleProducts = async (req, res) => {
           model: Category,
           as: 'category',
           attributes: ['id', 'name']
+        },
+        {
+          model: ProductImage,
+          as: 'images'
         }
       ],
       order: [[sortBy, sortOrder.toUpperCase()]],
@@ -352,41 +368,87 @@ export const createProduct = async (req, res) => {
       });
     }
 
-    // Crear producto
-    const product = await Product.create({
-      name,
-      description,
-      price,
-      discount_percentage,
-      gender,
-      category_id,
-      volume_amount: volume_amount || null,
-      volume_unit: volume_unit || null,
-      is_featured,
-      main_image: req.file ? req.file.filename : null
-    });
+    // Usar transacción para crear producto e imágenes
+    const transaction = await sequelize.transaction();
 
-    // Obtener producto con relaciones
-    const productWithRelations = await Product.findByPk(product.id, {
-      include: [
-        { model: Category, as: 'category', attributes: ['id', 'name'] }
-      ]
-    });
+    try {
+      // Crear producto
+      const product = await Product.create({
+        name,
+        description,
+        price,
+        discount_percentage,
+        gender,
+        category_id,
+        volume_amount: volume_amount || null,
+        volume_unit: volume_unit || null,
+        is_featured,
+        main_image: null  // Se establecerá después
+      }, { transaction });
 
-    res.status(201).json({
-      success: true,
-      message: 'Producto creado exitosamente',
-      data: { product: addFinalPrice(productWithRelations) }
-    });
+      // Procesar imagen principal (PNG para 360°)
+      if (req.files && req.files.main_image && req.files.main_image.length > 0) {
+        const mainImageFile = req.files.main_image[0];
+        product.main_image = mainImageFile.filename;
+
+        // Guardar también en ProductImage marcada como principal
+        await ProductImage.create({
+          product_id: product.id,
+          image_url: mainImageFile.filename,
+          is_main: true,
+          sort_order: 0
+        }, { transaction });
+
+        await product.save({ transaction });
+      }
+
+      // Procesar imágenes de galería (normales, sin animación)
+      if (req.files && req.files.gallery_images && req.files.gallery_images.length > 0) {
+        for (let i = 0; i < req.files.gallery_images.length; i++) {
+          const file = req.files.gallery_images[i];
+          await ProductImage.create({
+            product_id: product.id,
+            image_url: file.filename,
+            is_main: false,
+            sort_order: i + 1  // +1 porque la principal es 0
+          }, { transaction });
+        }
+      }
+
+      await transaction.commit();
+
+      // Obtener producto con relaciones
+      const productWithRelations = await Product.findByPk(product.id, {
+        include: [
+          { model: Category, as: 'category', attributes: ['id', 'name'] },
+          { model: ProductImage, as: 'images' }
+        ]
+      });
+
+      res.status(201).json({
+        success: true,
+        message: 'Producto creado exitosamente',
+        data: { product: addFinalPrice(productWithRelations) }
+      });
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
   } catch (error) {
     console.error('Error creando producto:', error);
 
-    // Eliminar imagen si hubo error
-    if (req.file) {
-      try {
-        await fs.unlink(req.file.path);
-      } catch (err) {
-        console.error('Error eliminando archivo:', err);
+    // Eliminar imágenes si hubo error
+    if (req.files) {
+      const filesToDelete = [];
+      if (req.files.main_image) filesToDelete.push(...req.files.main_image);
+      if (req.files.gallery_images) filesToDelete.push(...req.files.gallery_images);
+
+      for (const file of filesToDelete) {
+        try {
+          await fs.unlink(file.path);
+        } catch (err) {
+          console.error('Error eliminando archivo:', err);
+        }
       }
     }
 
@@ -432,46 +494,91 @@ export const updateProduct = async (req, res) => {
       is_active
     } = req.body;
 
-    // Actualizar campos
-    if (name) product.name = name;
-    if (description !== undefined) product.description = description;
-    if (price) product.price = price;
-    if (discount_percentage !== undefined) product.discount_percentage = discount_percentage;
-    if (gender) product.gender = gender;
-    if (category_id) product.category_id = category_id;
-    if (volume_amount !== undefined) product.volume_amount = volume_amount;
-    if (volume_unit !== undefined) product.volume_unit = volume_unit;
-    if (is_featured !== undefined) product.is_featured = is_featured;
-    if (is_active !== undefined) product.is_active = is_active;
+    // Usar transacción
+    const transaction = await sequelize.transaction();
 
-    // Actualizar imagen si se envió una nueva
-    if (req.file) {
-      // Eliminar imagen anterior si existe
-      if (product.main_image) {
-        const oldImagePath = path.join('public', 'uploads', 'products', product.main_image);
-        try {
-          await fs.unlink(oldImagePath);
-        } catch (err) {
-          console.warn('No se pudo eliminar imagen anterior:', err.message);
+    try {
+      // Actualizar campos básicos
+      if (name) product.name = name;
+      if (description !== undefined) product.description = description;
+      if (price) product.price = price;
+      if (discount_percentage !== undefined) product.discount_percentage = discount_percentage;
+      if (gender) product.gender = gender;
+      if (category_id) product.category_id = category_id;
+      if (volume_amount !== undefined) product.volume_amount = volume_amount;
+      if (volume_unit !== undefined) product.volume_unit = volume_unit;
+      if (is_featured !== undefined) product.is_featured = is_featured;
+      if (is_active !== undefined) product.is_active = is_active;
+
+      await product.save({ transaction });
+
+      // Gestionar imagen principal (PNG para 360°)
+      if (req.files && req.files.main_image && req.files.main_image.length > 0) {
+        const mainImageFile = req.files.main_image[0];
+
+        // Eliminar la imagen principal anterior de ProductImage
+        await ProductImage.destroy({
+          where: {
+            product_id: id,
+            is_main: true
+          },
+          transaction
+        });
+
+        // Agregar nueva imagen principal
+        await ProductImage.create({
+          product_id: id,
+          image_url: mainImageFile.filename,
+          is_main: true,
+          sort_order: 0
+        }, { transaction });
+
+        product.main_image = mainImageFile.filename;
+        await product.save({ transaction });
+      }
+
+      // Gestionar imágenes de galería (normales, sin animación)
+      if (req.files && req.files.gallery_images && req.files.gallery_images.length > 0) {
+        // Eliminar imágenes de galería anteriores (no la principal)
+        await ProductImage.destroy({
+          where: {
+            product_id: id,
+            is_main: false
+          },
+          transaction
+        });
+
+        // Agregar nuevas imágenes de galería
+        for (let i = 0; i < req.files.gallery_images.length; i++) {
+          const file = req.files.gallery_images[i];
+          await ProductImage.create({
+            product_id: id,
+            image_url: file.filename,
+            is_main: false,
+            sort_order: i + 1  // +1 porque la principal es 0
+          }, { transaction });
         }
       }
-      product.main_image = req.file.filename;
+
+      await transaction.commit();
+
+      // Obtener producto actualizado con relaciones
+      const updatedProduct = await Product.findByPk(id, {
+        include: [
+          { model: Category, as: 'category', attributes: ['id', 'name'] },
+          { model: ProductImage, as: 'images' }
+        ]
+      });
+
+      res.json({
+        success: true,
+        message: 'Producto actualizado exitosamente',
+        data: { product: addFinalPrice(updatedProduct) }
+      });
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
     }
-
-    await product.save();
-
-    // Obtener producto actualizado con relaciones
-    const updatedProduct = await Product.findByPk(id, {
-      include: [
-        { model: Category, as: 'category', attributes: ['id', 'name'] }
-      ]
-    });
-
-    res.json({
-      success: true,
-      message: 'Producto actualizado exitosamente',
-      data: { product: addFinalPrice(updatedProduct) }
-    });
   } catch (error) {
     console.error('Error actualizando producto:', error);
     res.status(500).json({

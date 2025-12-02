@@ -12,7 +12,7 @@ const transporter = nodemailer.createTransport({
     }
 });
 
-// Template HTML del email
+// Template HTML del email - Diseño minimalista Grasse
 const getEmailTemplate = (resetLink, userName) => {
     return `
     <!DOCTYPE html>
@@ -20,85 +20,89 @@ const getEmailTemplate = (resetLink, userName) => {
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Recuperación de Contraseña - DulceTienda</title>
+        <title>Recuperación de Contraseña - Grasse</title>
     </head>
-    <body style="margin: 0; padding: 0; font-family: 'Arial', sans-serif; background-color: #f5f5f5;">
-        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f5f5; padding: 40px 20px;">
+    <body style="margin: 0; padding: 0; font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background-color: #FAFAFA;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="background-color: #FAFAFA; padding: 40px 20px;">
             <tr>
                 <td align="center">
-                    <table width="600" cellpadding="0" cellspacing="0" style="background-color: #ffffff; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); overflow: hidden;">
-                        <!-- Header con logo -->
+                    <table width="600" cellpadding="0" cellspacing="0" style="background-color: #FFFFFF; border-radius: 4px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04); border: 1px solid #E8E8E8; overflow: hidden;">
+
+                        <!-- Header minimalista -->
                         <tr>
-                            <td style="background: linear-gradient(135deg, #f06baa, #e85a9b); padding: 40px 30px; text-align: center;">
-                                <h1 style="color: #ffffff; margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.5px;">
-                                    🍬 DulceTienda
+                            <td style="background-color: #2C2C2C; padding: 32px 40px; text-align: center;">
+                                <h1 style="color: #FFFFFF; margin: 0; font-size: 24px; font-weight: 300; letter-spacing: 0.1em; text-transform: uppercase;">
+                                    GRASSE
                                 </h1>
-                                <p style="color: #ffffff; margin: 10px 0 0 0; font-size: 16px; opacity: 0.95;">
-                                    Tu tienda de confianza
+                                <p style="color: #9A9A9A; margin: 8px 0 0 0; font-size: 11px; font-weight: 300; letter-spacing: 0.08em; text-transform: uppercase;">
+                                    Perfumería de Autor
                                 </p>
                             </td>
                         </tr>
 
                         <!-- Contenido -->
                         <tr>
-                            <td style="padding: 40px 30px;">
-                                <h2 style="color: #333; margin: 0 0 20px 0; font-size: 24px; font-weight: 600;">
+                            <td style="padding: 48px 40px;">
+                                <h2 style="color: #2C2C2C; margin: 0 0 24px 0; font-size: 18px; font-weight: 300; letter-spacing: 0.04em;">
                                     Recuperación de Contraseña
                                 </h2>
 
-                                <p style="color: #666; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-                                    Hola <strong>${userName}</strong>,
+                                <p style="color: #6B6B6B; font-size: 15px; line-height: 1.6; margin: 0 0 16px 0; font-weight: 300;">
+                                    Hola ${userName || 'estimado cliente'},
                                 </p>
 
-                                <p style="color: #666; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-                                    Hemos recibido una solicitud para restablecer tu contraseña. Si no solicitaste este cambio, puedes ignorar este correo de forma segura.
+                                <p style="color: #6B6B6B; font-size: 15px; line-height: 1.6; margin: 0 0 16px 0; font-weight: 300;">
+                                    Hemos recibido una solicitud para restablecer tu contraseña. Si no realizaste esta solicitud, puedes ignorar este correo de forma segura.
                                 </p>
 
-                                <p style="color: #666; font-size: 16px; line-height: 1.6; margin: 0 0 30px 0;">
+                                <p style="color: #6B6B6B; font-size: 15px; line-height: 1.6; margin: 0 0 32px 0; font-weight: 300;">
                                     Para crear una nueva contraseña, haz clic en el siguiente botón:
                                 </p>
 
-                                <!-- Botón de recuperación -->
+                                <!-- Botón minimalista -->
                                 <table width="100%" cellpadding="0" cellspacing="0">
                                     <tr>
-                                        <td align="center" style="padding: 0 0 30px 0;">
-                                            <a href="${resetLink}" style="display: inline-block; background: linear-gradient(135deg, #f06baa, #e85a9b); color: #ffffff; text-decoration: none; padding: 16px 40px; border-radius: 12px; font-size: 16px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; box-shadow: 0 4px 12px rgba(240, 107, 170, 0.3);">
+                                        <td align="center" style="padding: 0 0 32px 0;">
+                                            <a href="${resetLink}" style="display: inline-block; background: #2C2C2C; color: #FFFFFF; text-decoration: none; padding: 14px 32px; border-radius: 2px; font-size: 11px; font-weight: 400; text-transform: uppercase; letter-spacing: 0.08em;">
                                                 Restablecer Contraseña
                                             </a>
                                         </td>
                                     </tr>
                                 </table>
 
-                                <div style="background-color: #fff5f8; border-left: 4px solid #f06baa; padding: 15px 20px; margin: 0 0 30px 0; border-radius: 4px;">
-                                    <p style="color: #666; font-size: 14px; line-height: 1.5; margin: 0;">
-                                        <strong>⏱️ Este enlace expirará en 15 minutos</strong><br>
+                                <!-- Alerta con borde lateral -->
+                                <div style="background-color: rgba(165, 138, 121, 0.05); border-left: 3px solid #A58A79; padding: 16px 20px; margin: 0 0 32px 0;">
+                                    <p style="color: #2C2C2C; font-size: 13px; line-height: 1.5; margin: 0; font-weight: 400;">
+                                        <strong style="font-weight: 500;">Importante:</strong> Este enlace expirará en 15 minutos
+                                    </p>
+                                    <p style="color: #6B6B6B; font-size: 13px; line-height: 1.5; margin: 8px 0 0 0; font-weight: 300;">
                                         Por razones de seguridad, este enlace solo será válido durante los próximos 15 minutos.
                                     </p>
                                 </div>
 
-                                <p style="color: #999; font-size: 14px; line-height: 1.6; margin: 0 0 10px 0;">
+                                <p style="color: #9A9A9A; font-size: 13px; line-height: 1.6; margin: 0 0 8px 0; font-weight: 300;">
                                     Si el botón no funciona, copia y pega el siguiente enlace en tu navegador:
                                 </p>
 
-                                <p style="color: #f06baa; font-size: 14px; word-break: break-all; margin: 0 0 30px 0;">
+                                <p style="color: #A58A79; font-size: 12px; word-break: break-all; margin: 0 0 32px 0; font-weight: 300;">
                                     ${resetLink}
                                 </p>
 
-                                <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 30px 0;">
+                                <hr style="border: none; border-top: 1px solid #E8E8E8; margin: 32px 0;">
 
-                                <p style="color: #999; font-size: 13px; line-height: 1.6; margin: 0;">
-                                    Si no solicitaste este cambio de contraseña, tu cuenta podría estar en riesgo. Te recomendamos cambiar tu contraseña inmediatamente.
+                                <p style="color: #9A9A9A; font-size: 12px; line-height: 1.6; margin: 0; font-weight: 300;">
+                                    Si no solicitaste este cambio, te recomendamos cambiar tu contraseña de inmediato por seguridad.
                                 </p>
                             </td>
                         </tr>
 
-                        <!-- Footer -->
+                        <!-- Footer minimalista -->
                         <tr>
-                            <td style="background-color: #fafafa; padding: 30px; text-align: center; border-top: 1px solid #e0e0e0;">
-                                <p style="color: #999; font-size: 14px; margin: 0 0 10px 0;">
-                                    © 2025 DulceTienda. Todos los derechos reservados.
+                            <td style="background-color: #FAFAFA; padding: 32px 40px; text-align: center; border-top: 1px solid #E8E8E8;">
+                                <p style="color: #9A9A9A; font-size: 11px; margin: 0 0 8px 0; font-weight: 300; letter-spacing: 0.02em;">
+                                    © 2025 Grasse. Todos los derechos reservados.
                                 </p>
-                                <p style="color: #999; font-size: 12px; margin: 0;">
+                                <p style="color: #9A9A9A; font-size: 10px; margin: 0; font-weight: 300;">
                                     Este es un correo automático, por favor no respondas a este mensaje.
                                 </p>
                             </td>
@@ -154,10 +158,10 @@ export const requestPasswordReset = async (req, res) => {
 
         // Enviar email
         const mailOptions = {
-            from: `"DulceTienda" <${process.env.EMAIL_USER || 'noreply@dulcetienda.com'}>`,
+            from: `"Grasse" <${process.env.EMAIL_USER || 'noreply@grassehouse.co'}>`,
             to: email,
-            subject: 'Recuperación de Contraseña - DulceTienda',
-            html: getEmailTemplate(resetLink, user.name)
+            subject: 'Recuperación de Contraseña - Grasse',
+            html: getEmailTemplate(resetLink, user.first_name || user.email)
         };
 
         await transporter.sendMail(mailOptions);

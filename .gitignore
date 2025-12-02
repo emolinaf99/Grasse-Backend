@@ -41,5 +41,7 @@ UX-DESIGN-GUIDE.md
 .env.*
 *.env
 
+# Docker
+docker-compose.yml
 
 *.md

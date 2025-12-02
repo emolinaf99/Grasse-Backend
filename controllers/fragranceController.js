@@ -282,20 +282,33 @@ export async function createFragrance(req, res) {
       is_active: true
     }, { transaction });
 
-    // Procesar imágenes
-    if (req.files && req.files.length > 0) {
-      for (let i = 0; i < req.files.length; i++) {
-        const file = req.files[i];
+    // Procesar imagen principal (PNG para 360°)
+    if (req.files && req.files.main_image && req.files.main_image.length > 0) {
+      const mainImageFile = req.files.main_image[0];
+      fragrance.main_image = mainImageFile.filename;
+
+      // Guardar también en FragranceImage marcada como principal
+      await FragranceImage.create({
+        fragrance_id: fragrance.id,
+        image_url: mainImageFile.filename,
+        is_main: true,
+        sort_order: 0
+      }, { transaction });
+
+      await fragrance.save({ transaction });
+    }
+
+    // Procesar imágenes de galería (normales, sin animación)
+    if (req.files && req.files.gallery_images && req.files.gallery_images.length > 0) {
+      for (let i = 0; i < req.files.gallery_images.length; i++) {
+        const file = req.files.gallery_images[i];
         await FragranceImage.create({
           fragrance_id: fragrance.id,
           image_url: file.filename,
-          is_main: i === 0,
-          sort_order: i
+          is_main: false,
+          sort_order: i + 1  // +1 porque la principal es 0
         }, { transaction });
       }
-
-      fragrance.main_image = req.files[0].filename;
-      await fragrance.save({ transaction });
     }
 
     // Crear variantes
@@ -349,7 +362,10 @@ export async function createFragrance(req, res) {
     });
 
   } catch (error) {
-    await transaction.rollback();
+    // Solo hacer rollback si la transacción no ha sido finalizada
+    if (!transaction.finished) {
+      await transaction.rollback();
+    }
     console.error('Error al crear fragancia:', error);
 
     if (error.name === 'SequelizeUniqueConstraintError') {
@@ -409,49 +425,51 @@ export async function updateFragrance(req, res) {
 
     await fragrance.save({ transaction });
 
-    // Gestionar imágenes
-    if (req.files && req.files.length > 0) {
-      // Eliminar imágenes que no están en keepExistingImages
-      if (keepExistingImages) {
-        const idsToKeep = typeof keepExistingImages === 'string'
-          ? JSON.parse(keepExistingImages)
-          : keepExistingImages;
+    // Gestionar imagen principal (PNG para 360°)
+    if (req.files && req.files.main_image && req.files.main_image.length > 0) {
+      const mainImageFile = req.files.main_image[0];
 
-        await FragranceImage.destroy({
-          where: {
-            fragrance_id: id,
-            id: { [Op.notIn]: idsToKeep }
-          },
-          transaction
-        });
-      }
-
-      // Agregar nuevas imágenes
-      const existingCount = await FragranceImage.count({
-        where: { fragrance_id: id },
+      // Eliminar la imagen principal anterior de FragranceImage
+      await FragranceImage.destroy({
+        where: {
+          fragrance_id: id,
+          is_main: true
+        },
         transaction
       });
 
-      for (let i = 0; i < req.files.length; i++) {
-        const file = req.files[i];
+      // Agregar nueva imagen principal
+      await FragranceImage.create({
+        fragrance_id: id,
+        image_url: mainImageFile.filename,
+        is_main: true,
+        sort_order: 0
+      }, { transaction });
+
+      fragrance.main_image = mainImageFile.filename;
+      await fragrance.save({ transaction });
+    }
+
+    // Gestionar imágenes de galería (normales, sin animación)
+    if (req.files && req.files.gallery_images && req.files.gallery_images.length > 0) {
+      // Eliminar imágenes de galería anteriores (no la principal)
+      await FragranceImage.destroy({
+        where: {
+          fragrance_id: id,
+          is_main: false
+        },
+        transaction
+      });
+
+      // Agregar nuevas imágenes de galería
+      for (let i = 0; i < req.files.gallery_images.length; i++) {
+        const file = req.files.gallery_images[i];
         await FragranceImage.create({
           fragrance_id: id,
           image_url: file.filename,
-          is_main: existingCount === 0 && i === 0,
-          sort_order: existingCount + i
+          is_main: false,
+          sort_order: i + 1  // +1 porque la principal es 0
         }, { transaction });
-      }
-
-      // Actualizar main_image si es necesario
-      const firstImage = await FragranceImage.findOne({
-        where: { fragrance_id: id },
-        order: [['sort_order', 'ASC']],
-        transaction
-      });
-
-      if (firstImage) {
-        fragrance.main_image = firstImage.image_url;
-        await fragrance.save({ transaction });
       }
     }
 
@@ -513,7 +531,10 @@ export async function updateFragrance(req, res) {
     });
 
   } catch (error) {
-    await transaction.rollback();
+    // Solo hacer rollback si la transacción no ha sido finalizada
+    if (!transaction.finished) {
+      await transaction.rollback();
+    }
     console.error('Error al actualizar fragancia:', error);
 
     if (error.name === 'SequelizeUniqueConstraintError') {

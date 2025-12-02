@@ -58,12 +58,15 @@ router.get('/:id', fragranceController.getFragranceById);
 // ============================================================
 
 // POST /api/fragrances - Crear nueva fragancia
-// Acepta múltiples imágenes y JSON con variantes
+// Acepta main_image (1 PNG para 360°) y gallery_images (hasta 4 normales)
 router.post(
   '/',
   authenticateToken,
   isAdmin,
-  upload.array('images', 10), // Máximo 10 imágenes
+  upload.fields([
+    { name: 'main_image', maxCount: 1 },      // Una sola imagen principal PNG para 360°
+    { name: 'gallery_images', maxCount: 4 }   // Hasta 4 imágenes normales de galería
+  ]),
   fragranceController.createFragrance
 );
 
@@ -72,7 +75,10 @@ router.put(
   '/:id',
   authenticateToken,
   isAdmin,
-  upload.array('images', 10),
+  upload.fields([
+    { name: 'main_image', maxCount: 1 },      // Una sola imagen principal PNG para 360°
+    { name: 'gallery_images', maxCount: 4 }   // Hasta 4 imágenes normales de galería
+  ]),
   fragranceController.updateFragrance
 );
 
