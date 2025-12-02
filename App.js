@@ -48,8 +48,25 @@ const __dirname = path.dirname(__filename);
 
 // Configuración de seguridad
 app.use(helmetConfig);
+
+// Configurar orígenes permitidos para CORS
+const allowedOrigins = [
+  process.env.FRONTEND_URL || 'http://localhost:5173',
+  'https://grassehouse.co',
+  'https://www.grassehouse.co'
+];
+
 app.use('/api', cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  origin: function (origin, callback) {
+    // Permitir peticiones sin origin (como Postman o mobile apps)
+    if (!origin) return callback(null, true);
+
+    if (allowedOrigins.indexOf(origin) !== -1) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true
 }));
 
