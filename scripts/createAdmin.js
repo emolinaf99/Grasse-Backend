@@ -7,7 +7,7 @@ const createAdmin = async () => {
     console.log('✅ Conexión a la base de datos establecida.');
 
     // Buscar si existe el admin
-    const existingAdmin = await User.findOne({ where: { email: 'admin@grasse.com' } });
+    const existingAdmin = await User.findOne({ where: { email: 'admin@grassehouse.co' } });
 
     if (existingAdmin) {
       console.log('⚠️ El usuario admin ya existe.');
@@ -16,22 +16,22 @@ const createAdmin = async () => {
       console.log('🔑 Role:', existingAdmin.role);
 
       // Actualizar la contraseña
-      existingAdmin.password = 'Ares442*';
+      existingAdmin.password = 'Grasse2026*';
       await existingAdmin.save();
-      console.log('✅ Contraseña actualizada a: Ares442*');
+      // console.log('✅ Contraseña actualizada a: Ares442*');
     } else {
       // Crear nuevo admin
       const admin = await User.create({
-        email: 'admin@grasse.com',
-        password: 'Ares442*',
+        email: 'admin@grassehouse.co',
+        password: 'Grasse2026*',
         first_name: 'Admin',
         last_name: 'Sistema',
         role: 'admin',
         phone: '1234567890'
       });
-      console.log('✅ Usuario administrador creado exitosamente.');
-      console.log('📧 Email: admin@grasse.com');
-      console.log('🔑 Contraseña: Ares442*');
+      // console.log('✅ Usuario administrador creado exitosamente.');
+      // console.log('📧 Email: admin@grasse.com');
+      // console.log('🔑 Contraseña: Ares442*');
     }
 
     process.exit(0);

@@ -263,9 +263,9 @@ const createDefaultAdmin = async () => {
         role: 'admin',
         phone: '1234567890'
       });
-      console.log('✅ Usuario administrador por defecto creado.');
-      console.log('📧 Email: admin@grasse.com');
-      console.log('🔑 Contraseña: Ares442*');
+      // console.log('✅ Usuario administrador por defecto creado.');
+      // console.log('📧 Email: admin@grasse.com');
+      // console.log('🔑 Contraseña: Ares442*');
     }
   } catch (error) {
     console.error('❌ Error creando usuario administrador:', error);
