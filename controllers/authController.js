@@ -51,10 +51,10 @@ export const register = async (req, res) => {
     const userResponse = {
       id: user.id,
       email: user.email,
-      name: `${user.first_name} ${user.last_name}`.trim(),
-      first_name: user.first_name,
-      last_name: user.last_name,
-      phone: user.phone,
+      name: `${user.first_name || ''} ${user.last_name || ''}`.trim(),
+      first_name: user.first_name || '',
+      last_name: user.last_name || '',
+      phone: user.phone || '',
       role: user.role,
       is_active: user.is_active
     };
@@ -134,17 +134,20 @@ export const login = async (req, res) => {
       email: user.email,
       role: user.role
     });
+    console.log('✅ [LOGIN] Token generado exitosamente');
 
+    console.log('📋 [LOGIN] Construyendo respuesta de usuario...');
     const userResponse = {
       id: user.id,
       email: user.email,
-      name: `${user.first_name} ${user.last_name}`.trim(),
-      first_name: user.first_name,
-      last_name: user.last_name,
-      phone: user.phone,
+      name: `${user.first_name || ''} ${user.last_name || ''}`.trim(),
+      first_name: user.first_name || '',
+      last_name: user.last_name || '',
+      phone: user.phone || '',
       role: user.role,
       is_active: user.is_active
     };
+    console.log('✅ [LOGIN] Respuesta de usuario construida');
 
     console.log('🍪 [LOGIN] Configurando cookie...');
     // Set HttpOnly cookie
@@ -155,14 +158,16 @@ export const login = async (req, res) => {
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
       path: '/'
     });
+    console.log('✅ [LOGIN] Cookie configurada correctamente');
 
-    console.log('✅ [LOGIN] Login exitoso para:', email);
+    console.log('📤 [LOGIN] Enviando respuesta JSON...');
     res.json({
       success: true,
       message: 'Inicio de sesión exitoso',
       user: userResponse,
       token: token
     });
+    console.log('✅ [LOGIN] Login exitoso para:', email);
 
   } catch (error) {
     console.error('❌ [LOGIN] Error crítico en login:', {
