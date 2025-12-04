@@ -6,10 +6,13 @@ dotenv.config();
 
 console.log('🔍 Testing JWT module...');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-this-in-production';
+const JWT_SECRET = String(process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-this-in-production');
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
-console.log('JWT_SECRET:', JWT_SECRET);
+console.log('JWT_SECRET (raw):', process.env.JWT_SECRET);
+console.log('JWT_SECRET (type):', typeof process.env.JWT_SECRET);
+console.log('JWT_SECRET (converted):', JWT_SECRET);
+console.log('JWT_SECRET (converted type):', typeof JWT_SECRET);
 console.log('JWT_EXPIRES_IN:', JWT_EXPIRES_IN);
 
 try {
