@@ -29,16 +29,16 @@ services:
     container_name: grasse_backend_dev
     restart: unless-stopped
     environment:
-      NODE_ENV: development
+      NODE_ENV: production
       PORT: 3001
       DB_HOST: mysql
       DB_PORT: 3306
       DB_NAME: grasse_db
       DB_USER: root
       DB_PASSWORD: Ares442*
-      JWT_SECRET: 050677190775
+      JWT_SECRET: "shh-its-a-secret"
       JWT_EXPIRES_IN: 7d
-      FRONTEND_URL: http://localhost:5173
+      FRONTEND_URL: https://grassehouse.co
     ports:
       - "3001:3001"
     volumes:
