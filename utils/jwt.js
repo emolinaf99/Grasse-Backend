@@ -7,44 +7,25 @@ dotenv.config();
 const JWT_SECRET = String(process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-this-in-production');
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
-export const generateToken = (payload) => {
-  try {
-    console.log('🔑 [JWT] Generando token con payload:', { userId: payload.userId, email: payload.email, role: payload.role });
-    console.log('🔑 [JWT] JWT_SECRET disponible:', !!JWT_SECRET);
-    console.log('🔑 [JWT] JWT_SECRET type:', typeof JWT_SECRET);
-    console.log('🔑 [JWT] JWT_SECRET length:', JWT_SECRET?.length);
-    console.log('🔑 [JWT] JWT_EXPIRES_IN:', JWT_EXPIRES_IN);
+export const generateToken = async (payload) => {
+  return new Promise((resolve, reject) => {
+    // Ejecutar jwt.sign en el siguiente tick del event loop para evitar segfaults
+    setImmediate(() => {
+      try {
+        console.log('🔑 [JWT] Generando token (async) con payload:', { userId: payload.userId, email: payload.email, role: payload.role });
 
-    console.log('🔑 [JWT] Llamando a jwt.sign (versión síncrona)...');
+        const token = jwt.sign(payload, JWT_SECRET, {
+          expiresIn: JWT_EXPIRES_IN
+        });
 
-    // Usar versión síncrona de jwt.sign
-    let token;
-    try {
-      token = jwt.sign(payload, JWT_SECRET, {
-        expiresIn: JWT_EXPIRES_IN
-      });
-      console.log('🔑 [JWT] jwt.sign ejecutado, token existe:', !!token);
-    } catch (jwtError) {
-      console.error('❌ [JWT] Error DENTRO de jwt.sign:', jwtError);
-      throw jwtError;
-    }
-
-    console.log('✅ [JWT] Token generado correctamente');
-    console.log('🔑 [JWT] Token length:', token?.length);
-    console.log('🔑 [JWT] Retornando token...');
-
-    return token;
-  } catch (error) {
-    console.error('❌ [JWT] Error generando token:', {
-      message: error.message,
-      stack: error.stack,
-      payload,
-      JWT_SECRET_exists: !!JWT_SECRET,
-      JWT_SECRET_type: typeof JWT_SECRET,
-      JWT_EXPIRES_IN
+        console.log('✅ [JWT] Token generado correctamente');
+        resolve(token);
+      } catch (error) {
+        console.error('❌ [JWT] Error generando token:', error);
+        reject(error);
+      }
     });
-    throw error;
-  }
+  });
 };
 
 export const verifyToken = (token) => {

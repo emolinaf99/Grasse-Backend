@@ -42,7 +42,7 @@ export const register = async (req, res) => {
       role: role === 'admin' && req.user?.role !== 'admin' ? 'cliente' : role
     });
 
-    const token = generateToken({
+    const token = await generateToken({
       userId: user.id,
       email: user.email,
       role: user.role
@@ -129,7 +129,7 @@ export const login = async (req, res) => {
     }
 
     console.log('✅ [LOGIN] Contraseña válida, generando token...');
-    const token = generateToken({
+    const token = await generateToken({
       userId: user.id,
       email: user.email,
       role: user.role
