@@ -1,49 +1,31 @@
-# ============================
-# Etapa 1: BUILDER
-# ============================
-FROM node:18-alpine AS builder
+# Dockerfile para Grasse Backend
+FROM node:18-bookworm
 
 WORKDIR /app
 
-# Copiar archivos de dependencias
+# Instalar herramientas de compilación necesarias para bcrypt
+RUN apt-get update && apt-get install -y \
+    python3 \
+    make \
+    g++ \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copiar package.json y package-lock.json
 COPY package*.json ./
 
-# Instalar dependencias de producción
-RUN npm ci --only=production
+# Limpiar caché de npm y reinstalar bcrypt desde cero
+RUN npm cache clean --force && \
+    npm install && \
+    npm rebuild bcrypt --build-from-source
 
-# ============================
-# Etapa 2: PRODUCTION
-# ============================
-FROM node:18-alpine
-
-WORKDIR /app
-
-# Instalar wget para el healthcheck
-RUN apk add --no-cache wget
-
-# Crear usuario no-root
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nodejs -u 1001
-
-# Copiar node_modules desde el builder
-COPY --from=builder /app/node_modules ./node_modules
-
-# Copiar código
+# Copiar el resto del código
 COPY . .
 
 # Crear directorios necesarios
-RUN mkdir -p \
-    public/uploads/products \
-    public/uploads/houses \
-    public/uploads/fragrances \
-    logs \
-    && chown -R nodejs:nodejs /app
+RUN mkdir -p public/uploads/products public/uploads/houses public/uploads/fragrances logs
 
-USER nodejs
-
+# Exponer puerto
 EXPOSE 3001
 
-ENV NODE_ENV=production \
-    PORT=3001
-
+# Comando para iniciar
 CMD ["node", "App.js"]

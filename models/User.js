@@ -106,7 +106,31 @@ const User = sequelize.define('User', {
 });
 
 User.prototype.comparePassword = async function(candidatePassword) {
-  return await bcrypt.compare(candidatePassword, this.password);
+  try {
+    // Validar que la contraseña candidata existe
+    if (!candidatePassword) {
+      console.error('❌ [comparePassword] Contraseña candidata vacía');
+      return false;
+    }
+
+    // Validar que el hash almacenado existe
+    if (!this.password) {
+      console.error('❌ [comparePassword] Hash de contraseña no encontrado en usuario:', this.email);
+      return false;
+    }
+
+    // Comparar contraseñas
+    const isMatch = await bcrypt.compare(candidatePassword, this.password);
+    console.log(`✅ [comparePassword] Comparación para ${this.email}: ${isMatch ? 'ÉXITO' : 'FALLO'}`);
+    return isMatch;
+  } catch (error) {
+    console.error('❌ [comparePassword] Error comparando contraseñas:', {
+      email: this.email,
+      error: error.message,
+      stack: error.stack
+    });
+    return false;
+  }
 };
 
 export default User;

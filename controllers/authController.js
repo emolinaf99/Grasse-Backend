@@ -63,7 +63,7 @@ export const register = async (req, res) => {
     res.cookie('authToken', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production', // Use secure in production
-      sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax', // Lax for development
+      sameSite: 'lax', // Usar 'lax' incluso en producción para compatibilidad con proxies
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
       path: '/'
     });
@@ -85,8 +85,11 @@ export const register = async (req, res) => {
 
 export const login = async (req, res) => {
   try {
+    console.log('🔐 [LOGIN] Iniciando proceso de login...');
+
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
+      console.log('❌ [LOGIN] Errores de validación:', errors.array());
       return res.status(400).json({
         success: false,
         message: 'Datos de entrada inválidos',
@@ -95,27 +98,41 @@ export const login = async (req, res) => {
     }
 
     const { email, password } = req.body;
+    console.log('📧 [LOGIN] Intento de login para:', email);
 
     const user = await User.findOne({ where: { email } });
-    if (!user || !user.is_active) {
+    if (!user) {
+      console.log('❌ [LOGIN] Usuario no encontrado:', email);
       return res.status(401).json({
         success: false,
         message: 'Credenciales inválidas'
       });
     }
 
+    if (!user.is_active) {
+      console.log('❌ [LOGIN] Usuario inactivo:', email);
+      return res.status(401).json({
+        success: false,
+        message: 'Credenciales inválidas'
+      });
+    }
+
+    console.log('🔍 [LOGIN] Usuario encontrado, verificando contraseña...');
     const isPasswordValid = await user.comparePassword(password);
+
     if (!isPasswordValid) {
+      console.log('❌ [LOGIN] Contraseña inválida para:', email);
       return res.status(401).json({
         success: false,
         message: 'Credenciales inválidas'
       });
     }
 
-    const token = generateToken({ 
-      userId: user.id, 
-      email: user.email, 
-      role: user.role 
+    console.log('✅ [LOGIN] Contraseña válida, generando token...');
+    const token = generateToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role
     });
 
     const userResponse = {
@@ -129,15 +146,17 @@ export const login = async (req, res) => {
       is_active: user.is_active
     };
 
+    console.log('🍪 [LOGIN] Configurando cookie...');
     // Set HttpOnly cookie
     res.cookie('authToken', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production', // Use secure in production
-      sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax', // Lax for development
+      sameSite: 'lax', // Usar 'lax' incluso en producción para compatibilidad con proxies
       maxAge: 24 * 60 * 60 * 1000, // 24 hours
       path: '/'
     });
 
+    console.log('✅ [LOGIN] Login exitoso para:', email);
     res.json({
       success: true,
       message: 'Inicio de sesión exitoso',
@@ -145,13 +164,21 @@ export const login = async (req, res) => {
       token: token
     });
 
-    console.log('inicio exitoso');
   } catch (error) {
-    console.error('Error en login:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error interno del servidor'
+    console.error('❌ [LOGIN] Error crítico en login:', {
+      message: error.message,
+      stack: error.stack,
+      name: error.name
     });
+
+    // Si no se ha enviado la respuesta aún
+    if (!res.headersSent) {
+      res.status(500).json({
+        success: false,
+        message: 'Error interno del servidor',
+        ...(process.env.NODE_ENV !== 'production' && { error: error.message })
+      });
+    }
   }
 };
 
@@ -269,7 +296,7 @@ export const logout = async (req, res) => {
     res.clearCookie('authToken', {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax', // Lax for development
+      sameSite: 'lax', // Usar 'lax' incluso en producción para compatibilidad con proxies
       path: '/'
     });
 
