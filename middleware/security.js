@@ -51,35 +51,42 @@ export const helmetConfig = helmet({
 });
 
 export const sanitizeInput = (req, res, next) => {
-  // Función para limpiar recursivamente objetos
-  const sanitize = (obj) => {
-    if (typeof obj === 'string') {
-      return obj.trim();
-    }
-    if (typeof obj === 'object' && obj !== null) {
-      if (Array.isArray(obj)) {
-        return obj.map(sanitize);
+  try {
+    // Función para limpiar recursivamente objetos
+    const sanitize = (obj) => {
+      if (typeof obj === 'string') {
+        return obj.trim();
       }
-      const sanitized = {};
-      for (const key in obj) {
-        if (obj.hasOwnProperty(key)) {
-          sanitized[key] = sanitize(obj[key]);
+      if (typeof obj === 'object' && obj !== null) {
+        if (Array.isArray(obj)) {
+          return obj.map(sanitize);
         }
+        const sanitized = {};
+        for (const key in obj) {
+          // Usar Object.prototype.hasOwnProperty.call para seguridad
+          if (Object.prototype.hasOwnProperty.call(obj, key)) {
+            sanitized[key] = sanitize(obj[key]);
+          }
+        }
+        return sanitized;
       }
-      return sanitized;
+      return obj;
+    };
+
+    if (req.body) {
+      req.body = sanitize(req.body);
     }
-    return obj;
-  };
+    if (req.query) {
+      req.query = sanitize(req.query);
+    }
+    if (req.params) {
+      req.params = sanitize(req.params);
+    }
 
-  if (req.body) {
-    req.body = sanitize(req.body);
+    next();
+  } catch (error) {
+    console.error('❌ [sanitizeInput] Error sanitizando input:', error);
+    // Continuar sin sanitizar en caso de error
+    next();
   }
-  if (req.query) {
-    req.query = sanitize(req.query);
-  }
-  if (req.params) {
-    req.params = sanitize(req.params);
-  }
-
-  next();
 };
