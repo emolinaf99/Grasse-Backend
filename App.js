@@ -39,6 +39,23 @@ import { initializeDatabase } from './database/init.js';
 
 dotenv.config();
 
+// Capturar crashes no manejados
+process.on('uncaughtException', (error) => {
+  console.error('💥 [CRASH] Uncaught Exception:', {
+    message: error.message,
+    stack: error.stack,
+    name: error.name
+  });
+  process.exit(1);
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('💥 [CRASH] Unhandled Rejection:', {
+    reason,
+    promise
+  });
+});
+
 const app = express();
 const port = process.env.PORT || 3000;
 

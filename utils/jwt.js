@@ -18,12 +18,20 @@ export const generateToken = (payload) => {
     console.log('🔑 [JWT] Llamando a jwt.sign (versión síncrona)...');
 
     // Usar versión síncrona de jwt.sign
-    const token = jwt.sign(payload, JWT_SECRET, {
-      expiresIn: JWT_EXPIRES_IN
-    });
+    let token;
+    try {
+      token = jwt.sign(payload, JWT_SECRET, {
+        expiresIn: JWT_EXPIRES_IN
+      });
+      console.log('🔑 [JWT] jwt.sign ejecutado, token existe:', !!token);
+    } catch (jwtError) {
+      console.error('❌ [JWT] Error DENTRO de jwt.sign:', jwtError);
+      throw jwtError;
+    }
 
     console.log('✅ [JWT] Token generado correctamente');
     console.log('🔑 [JWT] Token length:', token?.length);
+    console.log('🔑 [JWT] Retornando token...');
 
     return token;
   } catch (error) {
