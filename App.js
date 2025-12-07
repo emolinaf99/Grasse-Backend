@@ -20,6 +20,7 @@ import favoriteRoutes from './routes/favorites.js';
 import orderRoutes from './routes/orderRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 import passwordResetRoutes from './routes/passwordResetRoutes.js';
+import adminRoutes from './routes/admin.js';
 // Rutas adicionales para modelo de perfumes (casas y fragancias)
 import houseRoutes from './routes/houseRoutes.js';
 import fragranceRoutes from './routes/fragranceRoutes.js';
