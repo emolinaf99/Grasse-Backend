@@ -11,7 +11,7 @@ const sequelize = new Sequelize(
   {
     host: process.env.DB_HOST || 'localhost',
     dialect: 'mysql',
-    port: process.env.DB_PORT || 3308,
+    port: Number(process.env.DB_PORT) || 3306,
     logging: process.env.NODE_ENV === 'development' ? console.log : false,
     pool: {
       max: 10,        // Máximo número de conexiones en el pool

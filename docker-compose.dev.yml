@@ -1,10 +1,8 @@
-version: '3.8'
-
 services:
   # MySQL Local
-  mysql:
+  svc-mysql-grasse:
     image: mysql:8.0
-    container_name: grasse_mysql_dev
+    container_name: grasse_mysql
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: "Ares442*"
@@ -12,9 +10,9 @@ services:
     ports:
       - "3308:3306"
     volumes:
-      - mysql_dev_data:/var/lib/mysql
+      - mysql_data:/var/lib/mysql
     networks:
-      - grasse_dev_network
+      - grasse_network
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pAres442*"]
       interval: 10s
@@ -22,11 +20,11 @@ services:
       retries: 5
 
   # Backend Node.js Local
-  backend:
+  svc-backend-grasse:
     build:
-      context: .
+      context: ./Grasse-Backend
       dockerfile: Dockerfile
-    container_name: grasse_backend_dev
+    container_name: grasse_backend
     restart: unless-stopped
     environment:
       NODE_ENV: production
@@ -42,18 +40,18 @@ services:
     ports:
       - "3001:3001"
     volumes:
-      - ./public/uploads:/app/public/uploads
+      - ./Grasse-Backend/public/uploads:/app/public/uploads
       - ./logs:/app/logs
     depends_on:
       mysql:
         condition: service_healthy
     networks:
-      - grasse_dev_network
+      - grasse_network
 
 volumes:
-  mysql_dev_data:
+  mysql_data:
     driver: local
 
 networks:
-  grasse_dev_network:
+  grasse_network:
     driver: bridge

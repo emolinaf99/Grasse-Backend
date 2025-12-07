@@ -90,7 +90,7 @@ export const createPaymentPreference = async (req, res) => {
 
     // URLs de retorno
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-    const backendUrl = process.env.BACKEND_URL || 'http://localhost:3000';
+    const backendUrl = process.env.BACKEND_URL || 'http://localhost:3001';
 
     // Crear la preferencia de pago
     const preferenceData = {

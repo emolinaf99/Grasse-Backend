@@ -19,10 +19,6 @@ import cartRoutes from './routes/cart.js';
 import favoriteRoutes from './routes/favorites.js';
 import orderRoutes from './routes/orderRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
-// import sizeRoutes from './routes/sizes.js'; // Desactivado - incompatible con nuevo modelo
-// import colorRoutes from './routes/colors.js'; // Desactivado - no existe en perfumes
-// import typeSizeRoutes from './routes/typeSizes.js'; // Desactivado - incompatible
-import adminRoutes from './routes/admin.js';
 import passwordResetRoutes from './routes/passwordResetRoutes.js';
 // Rutas adicionales para modelo de perfumes (casas y fragancias)
 import houseRoutes from './routes/houseRoutes.js';
@@ -138,9 +134,7 @@ app.use('/api/cart', cartRoutes);
 app.use('/api/favorites', favoriteRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/payments', paymentRoutes);
-// app.use('/api/sizes', sizeRoutes); // DESACTIVADO - no compatible con nuevo modelo
-// app.use('/api/colors', colorRoutes); // DESACTIVADO - no existe en modelo de perfumes
-// app.use('/api/type-sizes', typeSizeRoutes); // DESACTIVADO - no compatible con nuevo modelo
+
 app.use('/api/admin', adminRoutes);
 app.use('/api/password-reset', passwordResetRoutes);
 
