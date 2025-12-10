@@ -1,7 +1,8 @@
 /**
  * Script de seed para datos de prueba - Tienda de Perfumes
  *
- * Crea: Categorías, TypeVolumes, Volumes, Houses, Fragrances, y Products
+ * Crea: Categorías, TypeVolumes (unidades de medida), Houses, Fragrances, y Products
+ * Nota: Los productos ahora tienen el campo 'volume' directamente, no hay tabla volumes
  *
  * Uso: node scripts/seed-perfume-data.js
  */
@@ -9,7 +10,6 @@
 import sequelize from '../config/database.js';
 import Category from '../models/Category.js';
 import TypeVolume from '../models/TypeVolume.js';
-import Volume from '../models/Volume.js';
 import House from '../models/House.js';
 import Fragrance from '../models/Fragrance.js';
 import Product from '../models/Product.js';
@@ -28,7 +28,6 @@ const seedData = async () => {
     await House.sync();
     await Fragrance.sync();
     await TypeVolume.sync();
-    await Volume.sync();
     await Category.sync();
     await Product.sync();
     console.log('✅ Modelos sincronizados');
@@ -51,41 +50,18 @@ const seedData = async () => {
     const cremasCat = await Category.findOne({ where: { name: 'Cremas Corporales' } });
 
     // ========================================
-    // 2. TIPOS DE VOLUMEN
+    // 2. TIPOS DE VOLUMEN (Unidades de Medida)
     // ========================================
-    console.log('\n📦 Creando tipos de volumen...');
+    console.log('\n📦 Creando tipos de volumen (unidades de medida)...');
     const [typeVolMl] = await TypeVolume.findOrCreate({
-      where: { description: 'Mililitros (ml)' },
-      defaults: { description: 'Mililitros (ml)' }
+      where: { abbreviation: 'ml' },
+      defaults: { description: 'Mililitros', abbreviation: 'ml' }
     });
     const [typeVolGr] = await TypeVolume.findOrCreate({
-      where: { description: 'Gramos (gr)' },
-      defaults: { description: 'Gramos (gr)' }
+      where: { abbreviation: 'gr' },
+      defaults: { description: 'Gramos', abbreviation: 'gr' }
     });
-
-    // ========================================
-    // 3. VOLÚMENES
-    // ========================================
-    console.log('\n📦 Creando volúmenes...');
-    const volumeData = [
-      { name: '30ml', type_volume_id: typeVolMl.id },
-      { name: '50ml', type_volume_id: typeVolMl.id },
-      { name: '100ml', type_volume_id: typeVolMl.id },
-      { name: '150gr', type_volume_id: typeVolGr.id },
-      { name: '280gr', type_volume_id: typeVolGr.id },
-      { name: '400gr', type_volume_id: typeVolGr.id }
-    ];
-    for (const vol of volumeData) {
-      await Volume.findOrCreate({
-        where: { name: vol.name },
-        defaults: vol
-      });
-    }
-
-    // Obtener volúmenes
-    const vol50ml = await Volume.findOne({ where: { name: '50ml' } });
-    const vol100ml = await Volume.findOne({ where: { name: '100ml' } });
-    const vol280gr = await Volume.findOne({ where: { name: '280gr' } });
+    console.log('✅ Unidades de medida verificadas');
 
     // ========================================
     // 4. CASAS (HOUSES)
@@ -243,37 +219,37 @@ const seedData = async () => {
     console.log(`✅ Fragancias creadas: ${fragranceData.length}`);
 
     // ========================================
-    // 6. PRODUCTOS
+    // 4. PRODUCTOS (con volumen en el mismo producto)
     // ========================================
     console.log('\n🧴 Creando productos...');
 
     const productData = [
       // PERFUMES MASCULINOS
-      { name: 'Perfume 50ml Masculino', category_id: perfumesCat.id, volume_id: vol50ml.id, gender: 'masculino',
+      { name: 'Perfume 50ml Masculino', category_id: perfumesCat.id, volume: 50, gender: 'masculino',
         price: 85000, discount_percentage: 0, is_active: true, is_featured: true,
         description: 'Perfume masculino en envase elegante de 50ml. Ideal para uso diario.' },
-      { name: 'Perfume 100ml Masculino', category_id: perfumesCat.id, volume_id: vol100ml.id, gender: 'masculino',
+      { name: 'Perfume 100ml Masculino', category_id: perfumesCat.id, volume: 100, gender: 'masculino',
         price: 120000, discount_percentage: 10, is_active: true, is_featured: true,
         description: 'Perfume masculino en presentación de 100ml. Mayor duración y rendimiento.' },
 
       // PERFUMES FEMENINOS
-      { name: 'Perfume 50ml Femenino', category_id: perfumesCat.id, volume_id: vol50ml.id, gender: 'femenino',
+      { name: 'Perfume 50ml Femenino', category_id: perfumesCat.id, volume: 50, gender: 'femenino',
         price: 85000, discount_percentage: 0, is_active: true, is_featured: true,
         description: 'Perfume femenino en elegante frasco de 50ml. Perfecto para el bolso.' },
-      { name: 'Perfume 100ml Femenino', category_id: perfumesCat.id, volume_id: vol100ml.id, gender: 'femenino',
+      { name: 'Perfume 100ml Femenino', category_id: perfumesCat.id, volume: 100, gender: 'femenino',
         price: 120000, discount_percentage: 15, is_active: true, is_featured: true,
         description: 'Perfume femenino en lujosa presentación de 100ml.' },
 
       // PERFUMES UNISEX
-      { name: 'Perfume 100ml Unisex', category_id: perfumesCat.id, volume_id: vol100ml.id, gender: 'unisex',
+      { name: 'Perfume 100ml Unisex', category_id: perfumesCat.id, volume: 100, gender: 'unisex',
         price: 150000, discount_percentage: 0, is_active: true, is_featured: false,
         description: 'Perfume unisex premium en presentación de 100ml.' },
 
       // CREMAS CORPORALES
-      { name: 'Crema Corporal 280gr Femenino', category_id: cremasCat.id, volume_id: vol280gr.id, gender: 'femenino',
+      { name: 'Crema Corporal 280gr Femenino', category_id: cremasCat.id, volume: 280, gender: 'femenino',
         price: 55000, discount_percentage: 0, is_active: true, is_featured: false,
         description: 'Crema corporal hidratante con la fragancia de tu elección. Textura sedosa.' },
-      { name: 'Crema Corporal 280gr Masculino', category_id: cremasCat.id, volume_id: vol280gr.id, gender: 'masculino',
+      { name: 'Crema Corporal 280gr Masculino', category_id: cremasCat.id, volume: 280, gender: 'masculino',
         price: 55000, discount_percentage: 0, is_active: true, is_featured: false,
         description: 'Crema corporal hidratante masculina. Absorción rápida sin residuos.' }
     ];

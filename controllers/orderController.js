@@ -87,11 +87,6 @@ export const createOrder = async (req, res) => {
               model: Category,
               as: 'category',
               attributes: ['id', 'name']
-            },
-            {
-              model: Volume,
-              as: 'volume',
-              attributes: ['id', 'name']
             }
           ]
         }

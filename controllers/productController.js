@@ -694,7 +694,7 @@ export const getFragrancesByHouse = async (req, res) => {
 
     const fragrances = await Fragrance.findAll({
       where,
-      attributes: ['id', 'name', 'gender', 'concentration'],
+      attributes: ['id', 'name', 'gender', 'description'],
       include: [
         {
           model: House,

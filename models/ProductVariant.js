@@ -25,13 +25,10 @@ const ProductVariant = sequelize.define('ProductVariant', {
       key: 'id'
     }
   },
-  volume_id: {
-    type: DataTypes.INTEGER,
+  volume: {
+    type: DataTypes.DECIMAL(10, 2),
     allowNull: false,
-    references: {
-      model: 'volumes',
-      key: 'id'
-    }
+    comment: 'Cantidad/volumen del producto. Se combina con la unidad de medida de la categoría (ej: 30, 50, 100, 280)'
   },
   price: {
     type: DataTypes.DECIMAL(10, 2),
@@ -78,7 +75,7 @@ const ProductVariant = sequelize.define('ProductVariant', {
   indexes: [
     {
       unique: true,
-      fields: ['fragrance_id', 'category_id', 'volume_id']
+      fields: ['fragrance_id', 'category_id', 'volume']
     },
     {
       fields: ['fragrance_id']
@@ -87,7 +84,7 @@ const ProductVariant = sequelize.define('ProductVariant', {
       fields: ['category_id']
     },
     {
-      fields: ['volume_id']
+      fields: ['volume']
     },
     {
       fields: ['is_active']

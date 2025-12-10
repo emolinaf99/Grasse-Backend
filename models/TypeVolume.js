@@ -11,10 +11,16 @@ const TypeVolume = sequelize.define('TypeVolume', {
     type: DataTypes.STRING(100),
     allowNull: false,
     unique: true
+  },
+  abbreviation: {
+    type: DataTypes.STRING(10),
+    allowNull: false,
+    comment: 'Abreviatura de la unidad (ml, gr, kg, etc.)'
   }
 }, {
   tableName: 'type_volumes',
-  underscored: true
+  underscored: true,
+  timestamps: true
 });
 
 export default TypeVolume;

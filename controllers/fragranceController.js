@@ -1,18 +1,22 @@
 import Fragrance from '../models/Fragrance.js';
 import House from '../models/House.js';
-import FragranceImage from '../models/FragranceImage.js';
 import ProductVariant from '../models/ProductVariant.js';
 import Category from '../models/Category.js';
-import Volume from '../models/Volume.js';
 import sequelize from '../config/database.js';
 import { Op } from 'sequelize';
 
 // Obtener todas las fragancias con filtros
 export async function getAllFragrances(req, res) {
   try {
-    const { house_id, gender, is_featured, search, limit, offset } = req.query;
+    const { house_id, gender, is_featured, search, limit, offset, is_active } = req.query;
 
-    const where = { is_active: true };
+    const where = {};
+
+    // Filtro de estado activo/inactivo
+    if (is_active !== undefined) {
+      where.is_active = is_active === 'true';
+    }
+    // Si no se especifica is_active, mostrar todas las fragancias (para admin)
 
     if (house_id) where.house_id = house_id;
     if (gender && ['masculino', 'femenino', 'unisex'].includes(gender)) {
@@ -30,12 +34,6 @@ export async function getAllFragrances(req, res) {
           model: House,
           as: 'house',
           attributes: ['id', 'name', 'logo', 'country']
-        },
-        {
-          model: FragranceImage,
-          as: 'images',
-          order: [['sort_order', 'ASC']],
-          limit: 1
         }
       ],
       order: [['name', 'ASC']],
@@ -73,17 +71,11 @@ export async function getFragranceById(req, res) {
           attributes: ['id', 'name', 'description', 'logo', 'country']
         },
         {
-          model: FragranceImage,
-          as: 'images',
-          order: [['sort_order', 'ASC']]
-        },
-        {
           model: ProductVariant,
           as: 'variants',
           where: { is_active: true },
           required: false,
           include: [
-            { model: Volume, as: 'volume' },
             { model: Category, as: 'category' }
           ]
         }
@@ -122,18 +114,11 @@ export async function getNewFragrances(req, res) {
           attributes: ['id', 'name', 'logo', 'country']
         },
         {
-          model: FragranceImage,
-          as: 'images',
-          order: [['sort_order', 'ASC']],
-          limit: 1
-        },
-        {
           model: ProductVariant,
           as: 'variants',
           where: { is_active: true },
           required: false,
           include: [
-            { model: Volume, as: 'volume', attributes: ['id', 'name'] },
             { model: Category, as: 'category', attributes: ['id', 'name'] }
           ]
         }
@@ -187,12 +172,6 @@ export async function getDiscountedFragrances(req, res) {
           attributes: ['id', 'name', 'logo', 'country']
         },
         {
-          model: FragranceImage,
-          as: 'images',
-          order: [['sort_order', 'ASC']],
-          limit: 1
-        },
-        {
           model: ProductVariant,
           as: 'variants',
           where: {
@@ -201,7 +180,6 @@ export async function getDiscountedFragrances(req, res) {
           },
           required: true,
           include: [
-            { model: Volume, as: 'volume', attributes: ['id', 'name'] },
             { model: Category, as: 'category', attributes: ['id', 'name'] }
           ]
         }
@@ -282,34 +260,7 @@ export async function createFragrance(req, res) {
       is_active: true
     }, { transaction });
 
-    // Procesar imagen principal (PNG para 360°)
-    if (req.files && req.files.main_image && req.files.main_image.length > 0) {
-      const mainImageFile = req.files.main_image[0];
-      fragrance.main_image = mainImageFile.filename;
-
-      // Guardar también en FragranceImage marcada como principal
-      await FragranceImage.create({
-        fragrance_id: fragrance.id,
-        image_url: mainImageFile.filename,
-        is_main: true,
-        sort_order: 0
-      }, { transaction });
-
-      await fragrance.save({ transaction });
-    }
-
-    // Procesar imágenes de galería (normales, sin animación)
-    if (req.files && req.files.gallery_images && req.files.gallery_images.length > 0) {
-      for (let i = 0; i < req.files.gallery_images.length; i++) {
-        const file = req.files.gallery_images[i];
-        await FragranceImage.create({
-          fragrance_id: fragrance.id,
-          image_url: file.filename,
-          is_main: false,
-          sort_order: i + 1  // +1 porque la principal es 0
-        }, { transaction });
-      }
-    }
+    // Las fragancias ya no tienen imágenes
 
     // Crear variantes
     if (variants) {
@@ -343,12 +294,10 @@ export async function createFragrance(req, res) {
     const newFragrance = await Fragrance.findByPk(fragrance.id, {
       include: [
         { model: House, as: 'house' },
-        { model: FragranceImage, as: 'images' },
         {
           model: ProductVariant,
           as: 'variants',
           include: [
-            { model: Volume, as: 'volume' },
             { model: Category, as: 'category' }
           ]
         }
@@ -425,53 +374,7 @@ export async function updateFragrance(req, res) {
 
     await fragrance.save({ transaction });
 
-    // Gestionar imagen principal (PNG para 360°)
-    if (req.files && req.files.main_image && req.files.main_image.length > 0) {
-      const mainImageFile = req.files.main_image[0];
-
-      // Eliminar la imagen principal anterior de FragranceImage
-      await FragranceImage.destroy({
-        where: {
-          fragrance_id: id,
-          is_main: true
-        },
-        transaction
-      });
-
-      // Agregar nueva imagen principal
-      await FragranceImage.create({
-        fragrance_id: id,
-        image_url: mainImageFile.filename,
-        is_main: true,
-        sort_order: 0
-      }, { transaction });
-
-      fragrance.main_image = mainImageFile.filename;
-      await fragrance.save({ transaction });
-    }
-
-    // Gestionar imágenes de galería (normales, sin animación)
-    if (req.files && req.files.gallery_images && req.files.gallery_images.length > 0) {
-      // Eliminar imágenes de galería anteriores (no la principal)
-      await FragranceImage.destroy({
-        where: {
-          fragrance_id: id,
-          is_main: false
-        },
-        transaction
-      });
-
-      // Agregar nuevas imágenes de galería
-      for (let i = 0; i < req.files.gallery_images.length; i++) {
-        const file = req.files.gallery_images[i];
-        await FragranceImage.create({
-          fragrance_id: id,
-          image_url: file.filename,
-          is_main: false,
-          sort_order: i + 1  // +1 porque la principal es 0
-        }, { transaction });
-      }
-    }
+    // Las fragancias ya no tienen imágenes
 
     // Actualizar variantes
     if (variants) {
@@ -512,12 +415,10 @@ export async function updateFragrance(req, res) {
     const updatedFragrance = await Fragrance.findByPk(id, {
       include: [
         { model: House, as: 'house' },
-        { model: FragranceImage, as: 'images' },
         {
           model: ProductVariant,
           as: 'variants',
           include: [
-            { model: Volume, as: 'volume' },
             { model: Category, as: 'category' }
           ]
         }
@@ -614,20 +515,10 @@ export async function getFeaturedFragrances(req, res) {
           attributes: ['id', 'name', 'logo']
         },
         {
-          model: FragranceImage,
-          as: 'images',
-          where: { is_main: true },
-          required: false,
-          limit: 1
-        },
-        {
           model: ProductVariant,
           as: 'variants',
           where: { is_active: true },
-          required: false,
-          include: [
-            { model: Volume, as: 'volume' }
-          ]
+          required: false
         }
       ],
       limit: 10,

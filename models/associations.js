@@ -2,16 +2,13 @@ import User from './User.js';
 import Category from './Category.js';
 import Product from './Product.js';
 import ProductImage from './ProductImage.js';
+import ProductVariant from './ProductVariant.js';
 import Cart from './Cart.js';
 import Favorite from './Favorite.js';
 import { Order, OrderItem } from './Order.js';
-// TypeVolume y Volume ya no se usan en el sistema simplificado
-// pero mantenemos imports para compatibilidad temporal
 import TypeVolume from './TypeVolume.js';
-import Volume from './Volume.js';
 import House from './House.js';
 import Fragrance from './Fragrance.js';
-import FragranceImage from './FragranceImage.js';
 
 /**
  * MODELO DE DATOS - TIENDA DE PERFUMES
@@ -46,18 +43,27 @@ House.hasMany(Fragrance, { foreignKey: 'house_id', as: 'fragrances' });
 // Fragrance → House (una referencia pertenece a una casa)
 Fragrance.belongsTo(House, { foreignKey: 'house_id', as: 'house' });
 
-// Fragrance → Images (una referencia puede tener imágenes, aunque no se usan mucho)
-Fragrance.hasMany(FragranceImage, { foreignKey: 'fragrance_id', as: 'images' });
-FragranceImage.belongsTo(Fragrance, { foreignKey: 'fragrance_id', as: 'fragrance' });
-
 // Fragrance → Favorites/Cart (una referencia puede estar en favoritos/carrito)
 Fragrance.hasMany(Favorite, { foreignKey: 'fragrance_id', as: 'favorites' });
 Fragrance.hasMany(Cart, { foreignKey: 'fragrance_id', as: 'cartItems' });
 
+// Fragrance → ProductVariant (una fragancia puede tener variantes de productos)
+Fragrance.hasMany(ProductVariant, { foreignKey: 'fragrance_id', as: 'variants' });
+ProductVariant.belongsTo(Fragrance, { foreignKey: 'fragrance_id', as: 'fragrance' });
+
 // ==========================================
-// CATEGORY (Categorías)
+// PRODUCT VARIANT (Variantes de Producto)
 // ==========================================
-// (No associations with TypeVolume - field removed from model)
+// ProductVariant → Category (una variante pertenece a una categoría)
+ProductVariant.belongsTo(Category, { foreignKey: 'category_id', as: 'category' });
+Category.hasMany(ProductVariant, { foreignKey: 'category_id', as: 'productVariants' });
+
+// ==========================================
+// CATEGORY (Categorías con Unidad de Medida)
+// ==========================================
+// Category → TypeVolume (una categoría tiene una unidad de medida)
+Category.belongsTo(TypeVolume, { foreignKey: 'type_size_id', as: 'typeSize' });
+TypeVolume.hasMany(Category, { foreignKey: 'type_size_id', as: 'categories' });
 
 // ==========================================
 // PRODUCT (Producto Base)
@@ -95,25 +101,22 @@ Order.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 Order.hasMany(OrderItem, { foreignKey: 'order_id', as: 'items' });
 OrderItem.belongsTo(Order, { foreignKey: 'order_id', as: 'order' });
 
-// Alias para compatibilidad con código legacy (TODO: refactorizar)
+// Alias para compatibilidad con código legacy
 const TypeSize = TypeVolume;
-const Size = Volume;
 
 export {
   User,
   Category,
   Product,
   ProductImage,
+  ProductVariant,
   Cart,
   Favorite,
   Order,
   OrderItem,
   TypeVolume,
-  Volume,
   House,
   Fragrance,
-  FragranceImage,
   // Alias legacy
-  TypeSize,
-  Size
+  TypeSize
 };

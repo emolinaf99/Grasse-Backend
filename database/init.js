@@ -2,7 +2,6 @@ import sequelize from '../config/database.js';
 import User from '../models/User.js';
 import Category from '../models/Category.js';
 import TypeVolume from '../models/TypeVolume.js';
-import Volume from '../models/Volume.js';
 import House from '../models/House.js';
 import Fragrance from '../models/Fragrance.js';
 import ProductImage from '../models/ProductImage.js';
@@ -76,14 +75,13 @@ export const initializeDatabase = async () => {
     }
 
     // Sincronizar modelos con la base de datos (crear tablas si no existen)
-    // NOTA: alter: false evita que se acumulen foreign keys duplicadas en cada reinicio
-    await sequelize.sync({ alter: false });
-    console.log('✅ Tablas sincronizadas correctamente.');
+    // alter: true permite actualizar las columnas según los modelos
+    await sequelize.sync({ alter: true });
+    console.log('✅ Tablas sincronizadas correctamente (con alter: true).');
 
     // Crear datos iniciales en orden (algunas funciones dependen de otras)
     const initPromise = async () => {
       await createDefaultTypeVolumes();
-      await createDefaultVolumes();
       await createDefaultCategories();
       await createDefaultHouses();
       await createDefaultAdmin();
@@ -110,53 +108,27 @@ const createDefaultTypeVolumes = async () => {
 
     if (typeVolumesCount === 0) {
       const defaultTypeVolumes = [
-        { description: 'Volumen para perfumes (ml)' },
-        { description: 'Peso para cremas (gr)' }
+        { description: 'Mililitros', abbreviation: 'ml' },
+        { description: 'Gramos', abbreviation: 'gr' },
+        { description: 'Unidad', abbreviation: 'ud' },
+        { description: 'Kilogramos', abbreviation: 'kg' },
+        { description: 'Litros', abbreviation: 'L' },
+        { description: 'Onzas', abbreviation: 'oz' },
+        { description: 'Centímetros', abbreviation: 'cm' },
+        { description: 'Metros', abbreviation: 'm' },
+        { description: 'Pulgadas', abbreviation: 'in' },
+        { description: 'Libras', abbreviation: 'lb' },
+        { description: 'Galones', abbreviation: 'gal' },
+        { description: 'Piezas', abbreviation: 'pz' },
+        { description: 'Cajas', abbreviation: 'caja' },
+        { description: 'Paquetes', abbreviation: 'paq' }
       ];
 
       await TypeVolume.bulkCreate(defaultTypeVolumes);
-      console.log('✅ Tipos de volumen por defecto creados.');
+      console.log('✅ Unidades de medida por defecto creadas.');
     }
   } catch (error) {
-    console.error('❌ Error creando tipos de volumen por defecto:', error);
-  }
-};
-
-const createDefaultVolumes = async () => {
-  try {
-    const volumesCount = await Volume.count();
-
-    if (volumesCount === 0) {
-      // Obtener los IDs de los tipos de volumen
-      const volumePerfumes = await TypeVolume.findOne({ where: { description: 'Volumen para perfumes (ml)' } });
-      const pesoCremas = await TypeVolume.findOne({ where: { description: 'Peso para cremas (gr)' } });
-
-      const defaultVolumes = [];
-
-      // Volúmenes para perfumes
-      if (volumePerfumes) {
-        defaultVolumes.push(
-          { name: '30ml', type_volume_id: volumePerfumes.id },
-          { name: '50ml', type_volume_id: volumePerfumes.id },
-          { name: '100ml', type_volume_id: volumePerfumes.id }
-        );
-      }
-
-      // Pesos para cremas
-      if (pesoCremas) {
-        defaultVolumes.push(
-          { name: '85gr', type_volume_id: pesoCremas.id },
-          { name: '280gr', type_volume_id: pesoCremas.id }
-        );
-      }
-
-      if (defaultVolumes.length > 0) {
-        await Volume.bulkCreate(defaultVolumes);
-        console.log('✅ Volúmenes por defecto creados.');
-      }
-    }
-  } catch (error) {
-    console.error('❌ Error creando volúmenes por defecto:', error);
+    console.error('❌ Error creando unidades de medida por defecto:', error);
   }
 };
 
@@ -165,9 +137,15 @@ const createDefaultCategories = async () => {
     const categoriesCount = await Category.count();
 
     if (categoriesCount === 0) {
-      // Obtener los IDs de los tipos de volumen
-      const volumePerfumes = await TypeVolume.findOne({ where: { description: 'Volumen para perfumes (ml)' } });
-      const pesoCremas = await TypeVolume.findOne({ where: { description: 'Peso para cremas (gr)' } });
+      // Obtener los IDs de las unidades de medida
+      const mililitros = await TypeVolume.findOne({ where: { abbreviation: 'ml' } });
+      const gramos = await TypeVolume.findOne({ where: { abbreviation: 'gr' } });
+      const unidad = await TypeVolume.findOne({ where: { abbreviation: 'ud' } });
+
+      if (!mililitros || !gramos || !unidad) {
+        console.error('❌ No se encontraron las unidades de medida requeridas');
+        return;
+      }
 
       const defaultCategories = [
         {
@@ -175,19 +153,29 @@ const createDefaultCategories = async () => {
           description: 'Fragancias exclusivas para todas las ocasiones',
           type: 'normal',
           sort_order: 1,
-          type_size_id: volumePerfumes?.id
+          type_size_id: mililitros.id
         },
         {
           name: 'Cremas Corporales',
           description: 'Cremas corporales para el cuidado de la piel',
           type: 'normal',
           sort_order: 2,
-          type_size_id: pesoCremas?.id
+          type_size_id: gramos.id
+        },
+        {
+          name: 'Accesorios',
+          description: 'Accesorios y complementos para el cuidado personal',
+          type: 'normal',
+          sort_order: 3,
+          type_size_id: unidad.id
         }
       ];
 
       await Category.bulkCreate(defaultCategories);
-      console.log('✅ Categorías por defecto creadas.');
+      console.log('✅ Categorías por defecto creadas con unidades de medida:');
+      console.log(`   - Perfumes: mililitros (ml)`);
+      console.log(`   - Cremas Corporales: gramos (gr)`);
+      console.log(`   - Accesorios: unidad (ud)`);
     }
   } catch (error) {
     console.error('❌ Error creando categorías por defecto:', error);

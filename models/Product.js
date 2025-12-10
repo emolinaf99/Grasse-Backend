@@ -80,15 +80,10 @@ const Product = sequelize.define('Product', {
     },
     comment: 'Tipo de producto: Perfumes, Cremas, Splash, etc.'
   },
-  volume_amount: {
+  volume: {
     type: DataTypes.DECIMAL(10, 2),
     allowNull: true,
-    comment: 'Cantidad del volumen (ej: 30, 50, 100, 280)'
-  },
-  volume_unit: {
-    type: DataTypes.STRING(20),
-    allowNull: true,
-    comment: 'Unidad de medida (ej: ml, gr, oz)'
+    comment: 'Cantidad/volumen del producto. Se combina con la unidad de medida de la categoría (ej: 30, 50, 100, 280)'
   }
 }, {
   tableName: 'products',
@@ -96,9 +91,6 @@ const Product = sequelize.define('Product', {
   indexes: [
     {
       fields: ['category_id']
-    },
-    {
-      fields: ['volume_unit']
     },
     {
       fields: ['gender']

@@ -4,7 +4,6 @@ import User from '../models/User.js';
 import { Order } from '../models/Order.js';
 import ProductVariant from '../models/ProductVariant.js';
 import TypeVolume from '../models/TypeVolume.js';
-import Volume from '../models/Volume.js';
 import { validationResult } from 'express-validator';
 import { Op } from 'sequelize';
 import multer from 'multer';
@@ -296,30 +295,20 @@ export const getAdminUsers = async (req, res) => {
   }
 };
 
-// Get all sizes grouped by type for admin
+// DEPRECATED: Volumes table removed - volume is now a field in products
+// Kept for API compatibility
 export const getAdminSizes = async (req, res) => {
   try {
-    const typeVolumes = await TypeVolume.findAll({
-      include: [{
-        model: Volume,
-        as: 'volumes',
-        attributes: ['id', 'name', 'type_volume_id']
-      }],
-      order: [
-        ['id', 'ASC'],
-        [{ model: Volume, as: 'volumes' }, 'id', 'ASC']
-      ]
-    });
-
     res.json({
       success: true,
-      data: typeVolumes
+      data: [],
+      message: 'Volumes table deprecated. Use product.volume field instead.'
     });
   } catch (error) {
     console.error('Error fetching sizes:', error);
     res.status(500).json({
       success: false,
-      message: 'Error al obtener tallas'
+      message: 'Error al obtener volúmenes'
     });
   }
 };
@@ -518,35 +507,36 @@ export const deleteCategory = async (req, res) => {
 // Create type size
 export const createTypeSize = async (req, res) => {
   try {
-    const { description } = req.body;
+    const { description, abbreviation } = req.body;
 
-    if (!description) {
+    if (!description || !abbreviation) {
       return res.status(400).json({
         success: false,
-        message: 'La descripción del tipo de talla es requerida'
+        message: 'La descripción y abreviatura de la unidad de medida son requeridas'
       });
     }
 
     const typeVolume = await TypeVolume.create({
-      description: description.trim()
+      description: description.trim(),
+      abbreviation: abbreviation.trim()
     });
 
     res.status(201).json({
       success: true,
-      message: 'Tipo de talla creado correctamente',
+      message: 'Unidad de medida creada correctamente',
       data: typeVolume
     });
   } catch (error) {
     if (error.name === 'SequelizeUniqueConstraintError') {
       return res.status(400).json({
         success: false,
-        message: 'Ya existe un tipo de talla con esa descripción'
+        message: 'Ya existe una unidad de medida con esa descripción o abreviatura'
       });
     }
     console.error('Error creating type size:', error);
     res.status(500).json({
       success: false,
-      message: 'Error al crear el tipo de talla'
+      message: 'Error al crear la unidad de medida'
     });
   }
 };
@@ -555,12 +545,12 @@ export const createTypeSize = async (req, res) => {
 export const updateTypeSize = async (req, res) => {
   try {
     const { id } = req.params;
-    const { description } = req.body;
+    const { description, abbreviation } = req.body;
 
-    if (!description) {
+    if (!description || !abbreviation) {
       return res.status(400).json({
         success: false,
-        message: 'La descripción del tipo de talla es requerida'
+        message: 'La descripción y abreviatura de la unidad de medida son requeridas'
       });
     }
 
@@ -568,96 +558,49 @@ export const updateTypeSize = async (req, res) => {
     if (!typeVolume) {
       return res.status(404).json({
         success: false,
-        message: 'Tipo de talla no encontrado'
+        message: 'Unidad de medida no encontrada'
       });
     }
 
     await typeVolume.update({
-      description: description.trim()
+      description: description.trim(),
+      abbreviation: abbreviation.trim()
     });
 
     res.json({
       success: true,
-      message: 'Tipo de talla actualizado correctamente',
+      message: 'Unidad de medida actualizada correctamente',
       data: typeVolume
     });
   } catch (error) {
     if (error.name === 'SequelizeUniqueConstraintError') {
       return res.status(400).json({
         success: false,
-        message: 'Ya existe un tipo de talla con esa descripción'
+        message: 'Ya existe una unidad de medida con esa descripción o abreviatura'
       });
     }
     console.error('Error updating type size:', error);
     res.status(500).json({
       success: false,
-      message: 'Error al actualizar tipo de talla'
+      message: 'Error al actualizar unidad de medida'
     });
   }
 };
 
-// Update size
+// DEPRECATED: Volumes table removed - volume is now a field in products
+// Kept for API compatibility
+export const createSize = async (req, res) => {
+  res.status(410).json({
+    success: false,
+    message: 'Endpoint deprecated. Volumes are now managed as product fields.'
+  });
+};
+
 export const updateSize = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { name, type_volume_id } = req.body;
-
-    if (!name || !type_volume_id) {
-      return res.status(400).json({
-        success: false,
-        message: 'El nombre y tipo de volumen son requeridos'
-      });
-    }
-
-    const volume = await Volume.findByPk(id);
-    if (!volume) {
-      return res.status(404).json({
-        success: false,
-        message: 'Volumen no encontrado'
-      });
-    }
-
-    // Verificar que el tipo de volumen existe
-    const typeVolume = await TypeVolume.findByPk(type_volume_id);
-    if (!typeVolume) {
-      return res.status(400).json({
-        success: false,
-        message: 'Tipo de volumen no válido'
-      });
-    }
-
-    await volume.update({
-      name: name.trim(),
-      type_volume_id
-    });
-
-    // Cargar el volumen actualizado con su tipo
-    const updatedVolume = await Volume.findByPk(id, {
-      include: [{
-        model: TypeVolume,
-        as: 'typeVolume',
-        attributes: ['id', 'description']
-      }]
-    });
-
-    res.json({
-      success: true,
-      message: 'Volumen actualizado correctamente',
-      data: updatedVolume
-    });
-  } catch (error) {
-    if (error.name === 'SequelizeUniqueConstraintError') {
-      return res.status(400).json({
-        success: false,
-        message: 'Ya existe una talla con ese nombre en este tipo'
-      });
-    }
-    console.error('Error updating size:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Error al actualizar talla'
-    });
-  }
+  res.status(410).json({
+    success: false,
+    message: 'Endpoint deprecated. Volumes are now managed as product fields.'
+  });
 };
 
 // Configuración de multer para banner
@@ -682,7 +625,7 @@ const bannerStorage = multer.diskStorage({
 const bannerUpload = multer({
   storage: bannerStorage,
   limits: {
-    fileSize: 5 * 1024 * 1024 // 5MB
+    fileSize: 10 * 1024 * 1024 // 10MB
   },
   fileFilter: (req, file, cb) => {
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];

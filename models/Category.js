@@ -32,6 +32,15 @@ const Category = sequelize.define('Category', {
   sort_order: {
     type: DataTypes.INTEGER,
     defaultValue: 0
+  },
+  type_size_id: {
+    type: DataTypes.INTEGER,
+    allowNull: true,
+    references: {
+      model: 'type_volumes',
+      key: 'id'
+    },
+    comment: 'Unidad de medida para los productos de esta categoría (ml, gr, kg, etc.)'
   }
 }, {
   tableName: 'categories',
