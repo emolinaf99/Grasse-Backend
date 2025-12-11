@@ -18,7 +18,8 @@ import {
   uploadBanner,
   bannerUploadMiddleware,
   getAboutUs,
-  updateAboutUs
+  updateAboutUs,
+  getTypeVolumes
 } from '../controllers/adminController.js';
 import { adminOnly } from '../middleware/adminAuth.js';
 
@@ -58,5 +59,8 @@ router.post('/banner', bannerUploadMiddleware, uploadBanner);
 // About Us management
 router.get('/about-us', getAboutUs);
 router.post('/about-us', updateAboutUs);
+
+// Type Volumes (Unidades de medida)
+router.get('/type-volumes', getTypeVolumes);
 
 export default router;

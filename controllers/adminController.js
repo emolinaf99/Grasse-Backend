@@ -896,3 +896,23 @@ export const updateAboutUs = async (req, res) => {
     });
   }
 };
+
+// Obtener todas las unidades de medida (TypeVolumes)
+export const getTypeVolumes = async (req, res) => {
+  try {
+    const typeVolumes = await TypeVolume.findAll({
+      order: [['description', 'ASC']]
+    });
+
+    res.json({
+      success: true,
+      data: typeVolumes
+    });
+  } catch (error) {
+    console.error('Error obteniendo unidades de medida:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error al obtener las unidades de medida'
+    });
+  }
+};

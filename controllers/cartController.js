@@ -74,8 +74,8 @@ export const getCart = async (req, res) => {
           gender: product.gender,
           main_image: product.main_image,
           category: product.category,
-          volume_amount: product.volume_amount,
-          volume_unit: product.volume_unit
+          volume: product.volume,
+          typeSize: product.typeSize
         },
         fragrance: {
           id: fragrance.id,

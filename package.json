@@ -7,12 +7,6 @@
   "scripts": {
     "start": "node App.js",
     "dev": "nodemon App.js",
-    "migrate": "node scripts/run-migration.js",
-    "migrate:type-volumes": "node migrations/update-type-volumes-abbreviation.js",
-    "reset:type-volumes": "node scripts/reset-type-volumes.js",
-    "check:type-volumes": "node scripts/check-type-volumes.js",
-    "fix-migration": "node scripts/fix-migration.js",
-    "seed-fragrances": "node scripts/seed-fragrances.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [

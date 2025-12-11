@@ -355,8 +355,8 @@ export const createProduct = async (req, res) => {
       discount_percentage = 0,
       gender = 'unisex',
       category_id,
-      volume_amount,
-      volume_unit,
+      volume,
+      type_size_id,
       is_featured = false
     } = req.body;
 
@@ -380,8 +380,8 @@ export const createProduct = async (req, res) => {
         discount_percentage,
         gender,
         category_id,
-        volume_amount: volume_amount || null,
-        volume_unit: volume_unit || null,
+        volume: volume || null,
+        type_size_id: type_size_id || null,
         is_featured,
         main_image: null  // Se establecerá después
       }, { transaction });
@@ -488,8 +488,8 @@ export const updateProduct = async (req, res) => {
       discount_percentage,
       gender,
       category_id,
-      volume_amount,
-      volume_unit,
+      volume,
+      type_size_id,
       is_featured,
       is_active
     } = req.body;
@@ -505,8 +505,8 @@ export const updateProduct = async (req, res) => {
       if (discount_percentage !== undefined) product.discount_percentage = discount_percentage;
       if (gender) product.gender = gender;
       if (category_id) product.category_id = category_id;
-      if (volume_amount !== undefined) product.volume_amount = volume_amount;
-      if (volume_unit !== undefined) product.volume_unit = volume_unit;
+      if (volume !== undefined) product.volume = volume;
+      if (type_size_id !== undefined) product.type_size_id = type_size_id;
       if (is_featured !== undefined) product.is_featured = is_featured;
       if (is_active !== undefined) product.is_active = is_active;
 

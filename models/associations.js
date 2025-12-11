@@ -72,6 +72,10 @@ TypeVolume.hasMany(Category, { foreignKey: 'type_size_id', as: 'categories' });
 Product.belongsTo(Category, { foreignKey: 'category_id', as: 'category' });
 Category.hasMany(Product, { foreignKey: 'category_id', as: 'products' });
 
+// Product → TypeVolume (un producto tiene una unidad de medida)
+Product.belongsTo(TypeVolume, { foreignKey: 'type_size_id', as: 'typeSize' });
+TypeVolume.hasMany(Product, { foreignKey: 'type_size_id', as: 'products' });
+
 // Product → Images (un producto puede tener múltiples imágenes)
 Product.hasMany(ProductImage, { foreignKey: 'product_id', as: 'images' });
 ProductImage.belongsTo(Product, { foreignKey: 'product_id', as: 'product' });

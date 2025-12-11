@@ -1,5 +1,6 @@
 import Category from '../models/Category.js';
 import Product from '../models/Product.js';
+import TypeVolume from '../models/TypeVolume.js';
 import { validationResult } from 'express-validator';
 import { Op } from 'sequelize';
 
@@ -95,7 +96,14 @@ export const getCategoryById = async (req, res) => {
     // Obtener volúmenes y géneros disponibles para esta categoría (para filtros)
     const availableProducts = await Product.findAll({
       where: { category_id: id, is_active: true },
-      attributes: ['id', 'gender', 'volume_amount', 'volume_unit']
+      attributes: ['id', 'gender', 'volume', 'type_size_id'],
+      include: [
+        {
+          model: TypeVolume,
+          as: 'typeSize',
+          attributes: ['id', 'description', 'abbreviation']
+        }
+      ]
     });
 
     // Extraer volúmenes y géneros únicos
@@ -109,14 +117,14 @@ export const getCategoryById = async (req, res) => {
         availableGenders.add(product.gender);
       }
 
-      // Agregar volúmenes (combinar cantidad + unidad)
-      if (product.volume_amount && product.volume_unit) {
-        const volumeKey = `${product.volume_amount}_${product.volume_unit}`;
+      // Agregar volúmenes (combinar cantidad + unidad de medida)
+      if (product.volume && product.typeSize) {
+        const volumeKey = `${product.volume}_${product.type_size_id}`;
         if (!seenVolumes.has(volumeKey)) {
           availableVolumes.push({
-            amount: product.volume_amount,
-            unit: product.volume_unit,
-            label: `${product.volume_amount}${product.volume_unit}`
+            amount: product.volume,
+            unit: product.typeSize.abbreviation,
+            label: `${product.volume}${product.typeSize.abbreviation}`
           });
           seenVolumes.add(volumeKey);
         }
