@@ -9,6 +9,7 @@ import { Order, OrderItem } from './Order.js';
 import TypeVolume from './TypeVolume.js';
 import House from './House.js';
 import Fragrance from './Fragrance.js';
+import WholesaleRequest from './WholesaleRequest.js';
 
 /**
  * MODELO DE DATOS - TIENDA DE PERFUMES
@@ -121,6 +122,7 @@ export {
   TypeVolume,
   House,
   Fragrance,
+  WholesaleRequest,
   // Alias legacy
   TypeSize
 };

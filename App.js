@@ -24,6 +24,8 @@ import adminRoutes from './routes/admin.js';
 // Rutas adicionales para modelo de perfumes (casas y fragancias)
 import houseRoutes from './routes/houseRoutes.js';
 import fragranceRoutes from './routes/fragranceRoutes.js';
+import newsletterRoutes from './routes/newsletter.js';
+import mayoristasRoutes from './routes/mayoristas.js';
 
 // Importar controlador de correos
 import { enviarCorreoContacto } from './controllers/emailController.js';
@@ -142,6 +144,12 @@ app.use('/api/password-reset', passwordResetRoutes);
 // Rutas adicionales para modelo de perfumes
 app.use('/api/houses', houseRoutes);
 app.use('/api/fragrances', fragranceRoutes);
+
+// Rutas de newsletter
+app.use('/api/newsletter', newsletterRoutes);
+
+// Rutas de mayoristas
+app.use('/api/mayoristas', mayoristasRoutes);
 
 // Rutas públicas
 app.get('/api/banner', getBannerPublic);

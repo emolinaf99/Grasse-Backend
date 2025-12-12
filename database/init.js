@@ -5,6 +5,7 @@ import TypeVolume from '../models/TypeVolume.js';
 import House from '../models/House.js';
 import Fragrance from '../models/Fragrance.js';
 import ProductImage from '../models/ProductImage.js';
+import WholesaleRequest from '../models/WholesaleRequest.js';
 import mysql from 'mysql2/promise';
 
 // Importar asociaciones DESPUÉS de los modelos
