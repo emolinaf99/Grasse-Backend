@@ -141,9 +141,8 @@ const createDefaultCategories = async () => {
       // Obtener los IDs de las unidades de medida
       const mililitros = await TypeVolume.findOne({ where: { abbreviation: 'ml' } });
       const gramos = await TypeVolume.findOne({ where: { abbreviation: 'gr' } });
-      const unidad = await TypeVolume.findOne({ where: { abbreviation: 'ud' } });
 
-      if (!mililitros || !gramos || !unidad) {
+      if (!mililitros || !gramos) {
         console.error('❌ No se encontraron las unidades de medida requeridas');
         return;
       }
@@ -162,13 +161,6 @@ const createDefaultCategories = async () => {
           type: 'normal',
           sort_order: 2,
           type_size_id: gramos.id
-        },
-        {
-          name: 'Accesorios',
-          description: 'Accesorios y complementos para el cuidado personal',
-          type: 'normal',
-          sort_order: 3,
-          type_size_id: unidad.id
         }
       ];
 
@@ -176,7 +168,6 @@ const createDefaultCategories = async () => {
       console.log('✅ Categorías por defecto creadas con unidades de medida:');
       console.log(`   - Perfumes: mililitros (ml)`);
       console.log(`   - Cremas Corporales: gramos (gr)`);
-      console.log(`   - Accesorios: unidad (ud)`);
     }
   } catch (error) {
     console.error('❌ Error creando categorías por defecto:', error);
