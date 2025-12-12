@@ -7,9 +7,40 @@ import Fragrance from '../models/Fragrance.js';
 import ProductImage from '../models/ProductImage.js';
 import WholesaleRequest from '../models/WholesaleRequest.js';
 import mysql from 'mysql2/promise';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+// Obtener __dirname en ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // Importar asociaciones DESPUÉS de los modelos
 import '../models/associations.js';
+
+// Función para crear carpetas de uploads necesarias
+const createUploadDirectories = () => {
+  const baseDir = path.join(__dirname, '..', 'public', 'uploads');
+
+  const directories = [
+    baseDir,
+    path.join(baseDir, 'categories'),
+    path.join(baseDir, 'products'),
+    path.join(baseDir, 'houses'),
+    path.join(baseDir, 'fragrances'),
+    path.join(baseDir, 'banners'),
+    path.join(baseDir, 'banner')
+  ];
+
+  directories.forEach(dir => {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+      console.log(`✅ Directorio creado: ${dir}`);
+    }
+  });
+
+  console.log('✅ Directorios de uploads verificados/creados.');
+};
 
 // Función para crear la base de datos si no existe
 const createDatabaseIfNotExists = async () => {
@@ -30,6 +61,9 @@ const createDatabaseIfNotExists = async () => {
 
 export const initializeDatabase = async () => {
   try {
+    // Crear carpetas de uploads necesarias
+    createUploadDirectories();
+
     // Crear la base de datos si no existe
     await createDatabaseIfNotExists();
 
