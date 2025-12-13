@@ -2,6 +2,7 @@ import Fragrance from '../models/Fragrance.js';
 import House from '../models/House.js';
 import ProductVariant from '../models/ProductVariant.js';
 import Category from '../models/Category.js';
+import TypeVolume from '../models/TypeVolume.js';
 import sequelize from '../config/database.js';
 import { Op } from 'sequelize';
 
@@ -76,7 +77,17 @@ export async function getFragranceById(req, res) {
           where: { is_active: true },
           required: false,
           include: [
-            { model: Category, as: 'category' }
+            {
+              model: Category,
+              as: 'category',
+              include: [
+                {
+                  model: TypeVolume,
+                  as: 'typeSize',
+                  attributes: ['id', 'description', 'abbreviation']
+                }
+              ]
+            }
           ]
         }
       ]

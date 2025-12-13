@@ -1,4 +1,4 @@
-import { Product, ProductImage, Category, House, Fragrance } from '../models/associations.js';
+import { Product, ProductImage, Category, House, Fragrance, TypeVolume } from '../models/associations.js';
 import { validationResult } from 'express-validator';
 import { Op } from 'sequelize';
 import fs from 'fs/promises';
@@ -145,7 +145,14 @@ export const getProductById = async (req, res) => {
         {
           model: Category,
           as: 'category',
-          attributes: ['id', 'name']
+          attributes: ['id', 'name'],
+          include: [
+            {
+              model: TypeVolume,
+              as: 'typeSize',
+              attributes: ['id', 'description', 'abbreviation']
+            }
+          ]
         },
         {
           model: ProductImage,
