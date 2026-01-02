@@ -112,7 +112,14 @@ export const getAdminProducts = async (req, res) => {
         {
           model: Category,
           as: 'category',
-          attributes: ['id', 'name']
+          attributes: ['id', 'name'],
+          include: [
+            {
+              model: TypeVolume,
+              as: 'typeSize',
+              attributes: ['id', 'description', 'abbreviation']
+            }
+          ]
         }
       ],
       order: [[sortBy, sortOrder]],

@@ -84,6 +84,12 @@ const Product = sequelize.define('Product', {
     type: DataTypes.DECIMAL(10, 2),
     allowNull: true,
     comment: 'Cantidad/volumen del producto. Se combina con la unidad de medida de la categoría (ej: 30, 50, 100, 280)'
+  },
+  fragrance_amount: {
+    type: DataTypes.DECIMAL(10, 2),
+    allowNull: true,
+    defaultValue: null,
+    comment: 'Cantidad de fragancia (en gramos) necesaria para elaborar este producto'
   }
 }, {
   tableName: 'products',

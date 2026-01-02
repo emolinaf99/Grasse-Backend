@@ -18,6 +18,20 @@ const __dirname = path.dirname(__filename);
 // Importar asociaciones DESPUÉS de los modelos
 import '../models/associations.js';
 
+// Importar datos de casas y fragancias
+const importDataPath = path.join(__dirname, '..', 'scripts', 'import-data.json');
+let IMPORT_DATA = null;
+
+try {
+  if (fs.existsSync(importDataPath)) {
+    const fileContent = fs.readFileSync(importDataPath, 'utf8');
+    IMPORT_DATA = JSON.parse(fileContent);
+    console.log(`✅ Datos de importación cargados: ${IMPORT_DATA.houses.length} casas, ${IMPORT_DATA.fragrances.length} fragancias`);
+  }
+} catch (error) {
+  console.log('⚠️  No se pudieron cargar los datos de importación:', error.message);
+}
+
 // Función para crear carpetas de uploads necesarias
 const createUploadDirectories = () => {
   const baseDir = path.join(__dirname, '..', 'public', 'uploads');
@@ -109,6 +123,121 @@ export const initializeDatabase = async () => {
       console.log('⚠️  Error en limpieza de constraints:', err.message);
     }
 
+    // Actualizar tabla orders con nuevos métodos de pago y responsable
+    try {
+      console.log('🔧 Actualizando esquema de orders (payment_method y payment_responsible)...');
+
+      // Verificar si la tabla orders existe
+      const [tables] = await sequelize.query(`
+        SELECT TABLE_NAME
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = '${process.env.DB_NAME}'
+        AND TABLE_NAME = 'orders'
+      `);
+
+      if (tables.length > 0) {
+        // Actualizar ENUM de payment_method para incluir nuevos métodos
+        await sequelize.query(`
+          ALTER TABLE orders
+          MODIFY COLUMN payment_method
+          ENUM('pse', 'mercadopago', 'wompi', 'efectivo', 'transferencia', 'credito')
+          NOT NULL
+        `);
+        console.log('✅ payment_method actualizado con nuevos métodos de pago');
+
+        // Verificar si la columna payment_responsible existe
+        const [columnCheck] = await sequelize.query(`
+          SELECT COLUMN_NAME
+          FROM information_schema.COLUMNS
+          WHERE TABLE_SCHEMA = '${process.env.DB_NAME}'
+          AND TABLE_NAME = 'orders'
+          AND COLUMN_NAME = 'payment_responsible'
+        `);
+
+        // Agregar columna payment_responsible si no existe
+        if (columnCheck.length === 0) {
+          await sequelize.query(`
+            ALTER TABLE orders
+            ADD COLUMN payment_responsible ENUM('Esteban', 'Susana', 'Javier')
+            AFTER payment_method
+          `);
+          console.log('✅ Columna payment_responsible agregada');
+        } else {
+          console.log('ℹ️  Columna payment_responsible ya existe');
+        }
+      } else {
+        console.log('ℹ️  Tabla orders no existe aún, se creará con sync()');
+      }
+    } catch (err) {
+      console.log('⚠️  Error actualizando orders:', err.message);
+    }
+
+    // Actualizar tabla order_items para permitir variant_id null (ventas manuales)
+    try {
+      console.log('🔧 Actualizando order_items (variant_id nullable)...');
+
+      // Verificar si la tabla order_items existe
+      const [tables] = await sequelize.query(`
+        SELECT TABLE_NAME
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = '${process.env.DB_NAME}'
+        AND TABLE_NAME = 'order_items'
+      `);
+
+      if (tables.length > 0) {
+        // Modificar columna variant_id para permitir NULL
+        await sequelize.query(`
+          ALTER TABLE order_items
+          MODIFY COLUMN variant_id INT(11) NULL
+        `);
+        console.log('✅ variant_id en order_items ahora permite NULL (ventas manuales)');
+      } else {
+        console.log('ℹ️  Tabla order_items no existe aún, se creará con sync()');
+      }
+    } catch (err) {
+      console.log('⚠️  Error actualizando order_items:', err.message);
+    }
+
+    // Agregar columna fragrance_amount a la tabla products
+    try {
+      console.log('🔧 Actualizando products (agregando fragrance_amount)...');
+
+      // Verificar si la tabla products existe
+      const [tables] = await sequelize.query(`
+        SELECT TABLE_NAME
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = '${process.env.DB_NAME}'
+        AND TABLE_NAME = 'products'
+      `);
+
+      if (tables.length > 0) {
+        // Verificar si la columna fragrance_amount existe
+        const [columnCheck] = await sequelize.query(`
+          SELECT COLUMN_NAME
+          FROM information_schema.COLUMNS
+          WHERE TABLE_SCHEMA = '${process.env.DB_NAME}'
+          AND TABLE_NAME = 'products'
+          AND COLUMN_NAME = 'fragrance_amount'
+        `);
+
+        // Agregar columna fragrance_amount si no existe
+        if (columnCheck.length === 0) {
+          await sequelize.query(`
+            ALTER TABLE products
+            ADD COLUMN fragrance_amount DECIMAL(10, 2) DEFAULT NULL
+            COMMENT 'Cantidad de fragancia (en gramos) necesaria para elaborar este producto'
+          `);
+          console.log('✅ Columna fragrance_amount agregada a products');
+        } else {
+          console.log('ℹ️  Columna fragrance_amount ya existe en products');
+        }
+      } else {
+        console.log('ℹ️  Tabla products no existe aún, se creará con sync()');
+      }
+    } catch (err) {
+      console.log('⚠️  Error actualizando products:', err.message);
+    }
+
     // Sincronizar modelos con la base de datos (crear tablas si no existen)
     // alter: true permite actualizar las columnas según los modelos
     await sequelize.sync({ alter: true });
@@ -119,13 +248,15 @@ export const initializeDatabase = async () => {
       await createDefaultTypeVolumes();
       await createDefaultCategories();
       await createDefaultHouses();
+      await createDefaultFragrances();
       await createDefaultAdmin();
+      await createDefaultERPUsers();
     };
 
     await Promise.race([
       initPromise(),
       new Promise((_, reject) =>
-        setTimeout(() => reject(new Error('Timeout en inicialización')), 15000)
+        setTimeout(() => reject(new Error('Timeout en inicialización')), 60000)
       )
     ]);
 
@@ -212,55 +343,74 @@ const createDefaultHouses = async () => {
   try {
     const housesCount = await House.count();
 
-    if (housesCount === 0) {
-      const defaultHouses = [
-        {
-          name: 'Dior',
-          description: 'Casa de moda francesa fundada en 1946',
-          country: 'Francia'
-        },
-        {
-          name: 'Chanel',
-          description: 'Icónica casa francesa de moda y fragancias',
-          country: 'Francia'
-        },
-        {
-          name: 'Carolina Herrera',
-          description: 'Elegancia y sofisticación venezolana',
-          country: 'Venezuela'
-        },
-        {
-          name: 'Versace',
-          description: 'Lujo y glamour italiano',
-          country: 'Italia'
-        },
-        {
-          name: 'Dolce & Gabbana',
-          description: 'Pasión italiana por la moda y las fragancias',
-          country: 'Italia'
-        },
-        {
-          name: 'Paco Rabanne',
-          description: 'Innovación y modernidad española',
-          country: 'España'
-        },
-        {
-          name: 'Yves Saint Laurent',
-          description: 'Revolución y elegancia francesa',
-          country: 'Francia'
-        },
-        {
-          name: 'Giorgio Armani',
-          description: 'Sofisticación y estilo italiano',
-          country: 'Italia'
-        }
-      ];
+    if (housesCount === 0 && IMPORT_DATA && IMPORT_DATA.houses) {
+      console.log(`📦 Creando ${IMPORT_DATA.houses.length} casas de perfumes...`);
 
-      await House.bulkCreate(defaultHouses);
-      console.log('✅ Casas de perfumes por defecto creadas.');
+      // Crear casas en lotes de 50 para evitar problemas de memoria
+      const batchSize = 50;
+      for (let i = 0; i < IMPORT_DATA.houses.length; i += batchSize) {
+        const batch = IMPORT_DATA.houses.slice(i, i + batchSize);
+        await House.bulkCreate(batch);
+        console.log(`   ✅ Creadas ${Math.min(i + batchSize, IMPORT_DATA.houses.length)}/${IMPORT_DATA.houses.length} casas`);
+      }
+
+      console.log('✅ Todas las casas de perfumes creadas exitosamente.');
+    } else if (housesCount === 0) {
+      console.log('⚠️  No se encontraron datos de casas para importar.');
     }
   } catch (error) {
-    console.error('❌ Error creando casas de perfumes por defecto:', error);
+    console.error('❌ Error creando casas de perfumes:', error);
+  }
+};
+
+const createDefaultFragrances = async () => {
+  try {
+    const fragrancesCount = await Fragrance.count();
+
+    if (fragrancesCount === 0 && IMPORT_DATA && IMPORT_DATA.fragrances) {
+      console.log(`📦 Creando ${IMPORT_DATA.fragrances.length} fragancias...`);
+
+      // Primero obtener todas las casas para mapear nombres a IDs
+      const houses = await House.findAll();
+      const houseMap = {};
+      houses.forEach(house => {
+        houseMap[house.name] = house.id;
+      });
+
+      // Preparar fragancias con house_id correcto
+      const fragrancesToCreate = [];
+      for (const fragrance of IMPORT_DATA.fragrances) {
+        const houseId = houseMap[fragrance.house_name];
+        if (houseId) {
+          fragrancesToCreate.push({
+            house_id: houseId,
+            name: fragrance.name,
+            description: fragrance.description || 'Fragancia elegante y refinada',
+            gender: fragrance.gender,
+            is_active: true,
+            is_featured: false
+          });
+        } else {
+          console.log(`⚠️  Casa no encontrada para fragancia: ${fragrance.name} (Casa: ${fragrance.house_name})`);
+        }
+      }
+
+      // Crear fragancias en lotes de 100 para evitar problemas de memoria
+      const batchSize = 100;
+      for (let i = 0; i < fragrancesToCreate.length; i += batchSize) {
+        const batch = fragrancesToCreate.slice(i, i + batchSize);
+        await Fragrance.bulkCreate(batch, {
+          ignoreDuplicates: true // Ignorar duplicados por el índice único
+        });
+        console.log(`   ✅ Creadas ${Math.min(i + batchSize, fragrancesToCreate.length)}/${fragrancesToCreate.length} fragancias`);
+      }
+
+      console.log('✅ Todas las fragancias creadas exitosamente.');
+    } else if (fragrancesCount === 0) {
+      console.log('⚠️  No se encontraron datos de fragancias para importar.');
+    }
+  } catch (error) {
+    console.error('❌ Error creando fragancias:', error);
   }
 };
 
@@ -283,5 +433,48 @@ const createDefaultAdmin = async () => {
     }
   } catch (error) {
     console.error('❌ Error creando usuario administrador:', error);
+  }
+};
+
+const createDefaultERPUsers = async () => {
+  try {
+    const erpRoles = [
+      {
+        role: 'ventas',
+        email: 'ventas@grassehouse.co',
+        first_name: 'Usuario',
+        last_name: 'Ventas'
+      },
+      {
+        role: 'compras',
+        email: 'compras@grassehouse.co',
+        first_name: 'Usuario',
+        last_name: 'Compras'
+      },
+      {
+        role: 'produccion',
+        email: 'produccion@grassehouse.co',
+        first_name: 'Usuario',
+        last_name: 'Producción'
+      }
+    ];
+
+    for (const roleData of erpRoles) {
+      const userCount = await User.count({ where: { role: roleData.role } });
+
+      if (userCount === 0) {
+        await User.create({
+          email: roleData.email,
+          password: 'Grasse2026*',
+          first_name: roleData.first_name,
+          last_name: roleData.last_name,
+          role: roleData.role,
+          phone: '1234567890'
+        });
+        console.log(`✅ Usuario ${roleData.role} por defecto creado.`);
+      }
+    }
+  } catch (error) {
+    console.error('❌ Error creando usuarios ERP:', error);
   }
 };

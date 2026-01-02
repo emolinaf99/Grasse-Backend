@@ -49,8 +49,13 @@ const Order = sequelize.define('Order', {
     defaultValue: 'envio'
   },
   payment_method: {
-    type: DataTypes.ENUM('pse', 'mercadopago', 'wompi'),
+    type: DataTypes.ENUM('pse', 'mercadopago', 'wompi', 'efectivo', 'transferencia', 'credito'),
     allowNull: false
+  },
+  payment_responsible: {
+    type: DataTypes.ENUM('Esteban', 'Susana', 'Javier'),
+    allowNull: true,
+    comment: 'Responsable del pago (solo para ventas manuales)'
   },
   payment_status: {
     type: DataTypes.ENUM('pending', 'paid', 'failed', 'refunded'),
@@ -109,12 +114,12 @@ const OrderItem = sequelize.define('OrderItem', {
   },
   variant_id: {
     type: DataTypes.INTEGER,
-    allowNull: false,
+    allowNull: true,
     references: {
       model: 'product_variants',
       key: 'id'
     },
-    comment: 'Referencia a la variante del producto'
+    comment: 'Referencia a la variante del producto (opcional para ventas manuales)'
   },
   house_name: {
     type: DataTypes.STRING(100),
@@ -155,6 +160,11 @@ const OrderItem = sequelize.define('OrderItem', {
   total_price: {
     type: DataTypes.DECIMAL(10, 2),
     allowNull: false
+  },
+  fragrance_amount: {
+    type: DataTypes.DECIMAL(10, 2),
+    allowNull: true,
+    comment: 'Cantidad de fragancia (en gramos) necesaria para este producto'
   }
 }, {
   tableName: 'order_items',
