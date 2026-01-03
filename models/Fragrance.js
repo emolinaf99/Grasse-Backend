@@ -67,10 +67,6 @@ const Fragrance = sequelize.define('Fragrance', {
     is_featured: {
       type: DataTypes.BOOLEAN,
       defaultValue: false
-    },
-    main_image: {
-      type: DataTypes.STRING(255),
-      allowNull: true
     }
   }, {
     tableName: 'fragrances',

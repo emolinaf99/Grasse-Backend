@@ -548,3 +548,128 @@ export async function getFeaturedFragrances(req, res) {
     });
   }
 }
+
+/**
+ * GET /api/fragrances/mas-vendidas
+ * Obtener las fragancias más vendidas por género
+ * 5 masculinas, 5 femeninas, 5 unisex
+ */
+export async function getMasVendidas(req, res) {
+  try {
+    // Consulta SQL para obtener las fragancias más vendidas por género
+    const [masculino] = await sequelize.query(`
+      SELECT
+        f.id,
+        f.name,
+        f.description,
+        f.gender,
+        f.house_id,
+        h.name as house_name,
+        h.logo as house_logo,
+        SUM(oi.quantity) as total_vendido
+      FROM fragrances f
+      INNER JOIN houses h ON f.house_id = h.id
+      INNER JOIN order_items oi ON f.name = oi.fragrance_name AND h.name = oi.house_name
+      INNER JOIN orders o ON oi.order_id = o.id
+      WHERE f.gender = 'masculino'
+        AND f.is_active = 1
+        AND o.status IN ('confirmed', 'processing', 'shipped', 'delivered')
+      GROUP BY f.id, f.name, f.description, f.gender, f.house_id, h.name, h.logo
+      ORDER BY total_vendido DESC
+      LIMIT 5
+    `);
+
+    const [femenino] = await sequelize.query(`
+      SELECT
+        f.id,
+        f.name,
+        f.description,
+        f.gender,
+        f.house_id,
+        h.name as house_name,
+        h.logo as house_logo,
+        SUM(oi.quantity) as total_vendido
+      FROM fragrances f
+      INNER JOIN houses h ON f.house_id = h.id
+      INNER JOIN order_items oi ON f.name = oi.fragrance_name AND h.name = oi.house_name
+      INNER JOIN orders o ON oi.order_id = o.id
+      WHERE f.gender = 'femenino'
+        AND f.is_active = 1
+        AND o.status IN ('confirmed', 'processing', 'shipped', 'delivered')
+      GROUP BY f.id, f.name, f.description, f.gender, f.house_id, h.name, h.logo
+      ORDER BY total_vendido DESC
+      LIMIT 5
+    `);
+
+    const [unisex] = await sequelize.query(`
+      SELECT
+        f.id,
+        f.name,
+        f.description,
+        f.gender,
+        f.house_id,
+        h.name as house_name,
+        h.logo as house_logo,
+        SUM(oi.quantity) as total_vendido
+      FROM fragrances f
+      INNER JOIN houses h ON f.house_id = h.id
+      INNER JOIN order_items oi ON f.name = oi.fragrance_name AND h.name = oi.house_name
+      INNER JOIN orders o ON oi.order_id = o.id
+      WHERE f.gender = 'unisex'
+        AND f.is_active = 1
+        AND o.status IN ('confirmed', 'processing', 'shipped', 'delivered')
+      GROUP BY f.id, f.name, f.description, f.gender, f.house_id, h.name, h.logo
+      ORDER BY total_vendido DESC
+      LIMIT 5
+    `);
+
+    // Combinar todos los resultados
+    const fragrances = [...masculino, ...femenino, ...unisex];
+
+    // Si no hay ventas aún, obtener fragancias destacadas o aleatorias
+    if (fragrances.length === 0) {
+      const fallbackFragrances = await Fragrance.findAll({
+        where: { is_active: true },
+        include: [
+          {
+            model: House,
+            as: 'house',
+            attributes: ['id', 'name', 'logo']
+          }
+        ],
+        limit: 15,
+        order: [['is_featured', 'DESC'], ['created_at', 'DESC']]
+      });
+
+      res.json({
+        success: true,
+        data: {
+          fragrances: fallbackFragrances.map(f => ({
+            id: f.id,
+            name: f.name,
+            description: f.description,
+            gender: f.gender,
+            house_id: f.house_id,
+            house_name: f.house?.name,
+            house_logo: f.house?.logo,
+            total_vendido: 0
+          }))
+        }
+      });
+      return;
+    }
+
+    res.json({
+      success: true,
+      data: {
+        fragrances
+      }
+    });
+  } catch (error) {
+    console.error('Error al obtener fragancias más vendidas:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error al obtener fragancias más vendidas'
+    });
+  }
+}

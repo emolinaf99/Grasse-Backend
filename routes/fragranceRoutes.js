@@ -50,6 +50,9 @@ router.get('/nuevo', fragranceController.getNewFragrances);
 // GET /api/fragrances/rebajas - Obtener fragancias con descuento
 router.get('/rebajas', fragranceController.getDiscountedFragrances);
 
+// GET /api/fragrances/mas-vendidas - Obtener fragancias más vendidas por género
+router.get('/mas-vendidas', fragranceController.getMasVendidas);
+
 // GET /api/fragrances/:id - Obtener detalle de fragancia
 router.get('/:id', fragranceController.getFragranceById);
 

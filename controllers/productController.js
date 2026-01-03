@@ -364,6 +364,7 @@ export const createProduct = async (req, res) => {
       category_id,
       volume,
       type_size_id,
+      fragrance_amount,
       is_featured = false
     } = req.body;
 
@@ -389,6 +390,7 @@ export const createProduct = async (req, res) => {
         category_id,
         volume: volume || null,
         type_size_id: type_size_id || null,
+        fragrance_amount: fragrance_amount || null,
         is_featured,
         main_image: null  // Se establecerá después
       }, { transaction });
@@ -497,6 +499,7 @@ export const updateProduct = async (req, res) => {
       category_id,
       volume,
       type_size_id,
+      fragrance_amount,
       is_featured,
       is_active
     } = req.body;
@@ -514,6 +517,7 @@ export const updateProduct = async (req, res) => {
       if (category_id) product.category_id = category_id;
       if (volume !== undefined) product.volume = volume;
       if (type_size_id !== undefined) product.type_size_id = type_size_id;
+      if (fragrance_amount !== undefined) product.fragrance_amount = fragrance_amount;
       if (is_featured !== undefined) product.is_featured = is_featured;
       if (is_active !== undefined) product.is_active = is_active;
 

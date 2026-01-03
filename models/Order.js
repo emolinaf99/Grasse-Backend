@@ -78,7 +78,7 @@ const Order = sequelize.define('Order', {
   },
   customer_email: {
     type: DataTypes.STRING(255),
-    allowNull: false,
+    allowNull: true,
     validate: {
       isEmail: true
     }
