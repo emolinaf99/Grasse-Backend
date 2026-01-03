@@ -21,7 +21,7 @@ const Order = sequelize.define('Order', {
     unique: true
   },
   status: {
-    type: DataTypes.ENUM('pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'),
+    type: DataTypes.ENUM('pending', 'confirmed', 'processing', 'finished', 'shipped', 'delivered', 'cancelled'),
     defaultValue: 'pending'
   },
   subtotal: {
