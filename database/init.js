@@ -198,6 +198,46 @@ export const initializeDatabase = async () => {
       console.log('⚠️  Error actualizando order_items:', err.message);
     }
 
+    // Agregar columna fragrance_purchased a order_items (tracking granular de compras)
+    try {
+      console.log('🔧 Actualizando order_items (agregando fragrance_purchased)...');
+
+      // Verificar si la tabla order_items existe
+      const [tables] = await sequelize.query(`
+        SELECT TABLE_NAME
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = '${process.env.DB_NAME}'
+        AND TABLE_NAME = 'order_items'
+      `);
+
+      if (tables.length > 0) {
+        // Verificar si la columna fragrance_purchased existe
+        const [columnCheck] = await sequelize.query(`
+          SELECT COLUMN_NAME
+          FROM information_schema.COLUMNS
+          WHERE TABLE_SCHEMA = '${process.env.DB_NAME}'
+          AND TABLE_NAME = 'order_items'
+          AND COLUMN_NAME = 'fragrance_purchased'
+        `);
+
+        // Agregar columna fragrance_purchased si no existe
+        if (columnCheck.length === 0) {
+          await sequelize.query(`
+            ALTER TABLE order_items
+            ADD COLUMN fragrance_purchased TINYINT(1) DEFAULT 0
+            COMMENT 'Indica si la fragancia de este item ya fue pedida a proveedores'
+          `);
+          console.log('✅ Columna fragrance_purchased agregada a order_items');
+        } else {
+          console.log('ℹ️  Columna fragrance_purchased ya existe en order_items');
+        }
+      } else {
+        console.log('ℹ️  Tabla order_items no existe aún, se creará con sync()');
+      }
+    } catch (err) {
+      console.log('⚠️  Error actualizando order_items (fragrance_purchased):', err.message);
+    }
+
     // Agregar columna fragrance_amount a la tabla products
     try {
       console.log('🔧 Actualizando products (agregando fragrance_amount)...');
@@ -446,10 +486,10 @@ const createDefaultERPUsers = async () => {
         last_name: 'Ventas'
       },
       {
-        role: 'compras',
-        email: 'compras@grassehouse.co',
+        role: 'logistica',
+        email: 'logistica@grassehouse.co',
         first_name: 'Usuario',
-        last_name: 'Compras'
+        last_name: 'Logística'
       },
       {
         role: 'produccion',

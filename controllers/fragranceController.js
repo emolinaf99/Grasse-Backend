@@ -573,7 +573,7 @@ export async function getMasVendidas(req, res) {
       INNER JOIN orders o ON oi.order_id = o.id
       WHERE f.gender = 'masculino'
         AND f.is_active = 1
-        AND o.status IN ('confirmed', 'processing', 'shipped', 'delivered')
+        AND o.status IN ('confirmed', 'processing', 'finished', 'shipped', 'delivered')
       GROUP BY f.id, f.name, f.description, f.gender, f.house_id, h.name, h.logo
       ORDER BY total_vendido DESC
       LIMIT 5
@@ -595,7 +595,7 @@ export async function getMasVendidas(req, res) {
       INNER JOIN orders o ON oi.order_id = o.id
       WHERE f.gender = 'femenino'
         AND f.is_active = 1
-        AND o.status IN ('confirmed', 'processing', 'shipped', 'delivered')
+        AND o.status IN ('confirmed', 'processing', 'finished', 'shipped', 'delivered')
       GROUP BY f.id, f.name, f.description, f.gender, f.house_id, h.name, h.logo
       ORDER BY total_vendido DESC
       LIMIT 5
@@ -617,7 +617,7 @@ export async function getMasVendidas(req, res) {
       INNER JOIN orders o ON oi.order_id = o.id
       WHERE f.gender = 'unisex'
         AND f.is_active = 1
-        AND o.status IN ('confirmed', 'processing', 'shipped', 'delivered')
+        AND o.status IN ('confirmed', 'processing', 'finished', 'shipped', 'delivered')
       GROUP BY f.id, f.name, f.description, f.gender, f.house_id, h.name, h.logo
       ORDER BY total_vendido DESC
       LIMIT 5

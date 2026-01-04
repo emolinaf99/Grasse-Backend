@@ -539,3 +539,76 @@ export const updatePaymentStatus = async (req, res) => {
     });
   }
 };
+
+// Logística: Obtener órdenes finalizadas (listas para enviar)
+export const getFinishedOrders = async (req, res) => {
+  try {
+    const orders = await Order.findAll({
+      where: { status: 'finished' },
+      include: [
+        {
+          model: User,
+          as: 'user',
+          attributes: ['id', 'email', 'first_name', 'last_name', 'phone']
+        },
+        {
+          model: OrderItem,
+          as: 'items'
+        }
+      ],
+      order: [['created_at', 'ASC']]
+    });
+
+    res.json({
+      success: true,
+      data: {
+        orders,
+        total: orders.length
+      }
+    });
+
+  } catch (error) {
+    console.error('Error obteniendo órdenes finalizadas:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error interno del servidor'
+    });
+  }
+};
+
+// Logística: Marcar orden como enviada (finished -> shipped)
+export const shipOrder = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const order = await Order.findByPk(id);
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: 'Orden no encontrada'
+      });
+    }
+
+    if (order.status !== 'finished') {
+      return res.status(400).json({
+        success: false,
+        message: 'Solo se pueden enviar órdenes con estado "finished"'
+      });
+    }
+
+    await order.update({ status: 'shipped' });
+
+    res.json({
+      success: true,
+      message: 'Orden marcada como enviada',
+      data: { order }
+    });
+
+  } catch (error) {
+    console.error('Error enviando orden:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error interno del servidor'
+    });
+  }
+};

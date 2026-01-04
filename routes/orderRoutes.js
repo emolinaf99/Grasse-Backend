@@ -5,7 +5,9 @@ import {
   getUserOrder,
   getAllOrders,
   updateOrderStatus,
-  updatePaymentStatus
+  updatePaymentStatus,
+  getFinishedOrders,
+  shipOrder
 } from '../controllers/orderController.js';
 import { authenticate, authorize } from '../middleware/auth.js';
 import {
@@ -29,6 +31,10 @@ router.get('/my-orders', getUserOrders);
 
 // Obtener orden específica del usuario actual
 router.get('/my-orders/:id', getUserOrder);
+
+// Rutas de logística - para usuarios con rol logistica o admin
+router.get('/logistica/finished', authorize('logistica', 'admin'), getFinishedOrders);
+router.patch('/logistica/:id/ship', authorize('logistica', 'admin'), shipOrder);
 
 // Rutas de administración - solo para admins
 router.use(authorize('admin'));

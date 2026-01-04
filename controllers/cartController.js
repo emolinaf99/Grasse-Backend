@@ -3,6 +3,7 @@ import Product from '../models/Product.js';
 import Fragrance from '../models/Fragrance.js';
 import House from '../models/House.js';
 import Category from '../models/Category.js';
+import TypeVolume from '../models/TypeVolume.js';
 import { validationResult } from 'express-validator';
 
 /**
@@ -27,6 +28,11 @@ export const getCart = async (req, res) => {
               model: Category,
               as: 'category',
               attributes: ['id', 'name']
+            },
+            {
+              model: TypeVolume,
+              as: 'typeSize',
+              attributes: ['id', 'name', 'abbreviation']
             }
           ]
         },
@@ -75,7 +81,11 @@ export const getCart = async (req, res) => {
           main_image: product.main_image,
           category: product.category,
           volume: product.volume,
-          typeSize: product.typeSize
+          typeSize: product.typeSize ? {
+            id: product.typeSize.id,
+            name: product.typeSize.name,
+            abbreviation: product.typeSize.abbreviation
+          } : null
         },
         fragrance: {
           id: fragrance.id,
