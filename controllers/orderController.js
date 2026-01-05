@@ -5,6 +5,7 @@ import ProductVariant from '../models/ProductVariant.js';
 import Fragrance from '../models/Fragrance.js';
 import House from '../models/House.js';
 import Category from '../models/Category.js';
+import TypeVolume from '../models/TypeVolume.js';
 import User from '../models/User.js';
 import { validationResult } from 'express-validator';
 import { Op } from 'sequelize';
@@ -22,7 +23,9 @@ export const createOrder = async (req, res) => {
   const transaction = await sequelize.transaction();
   
   try {
+    const isAuthenticated = !!req.user;
     console.log('🛒 [ORDER] Iniciando proceso de checkout...');
+    console.log('🛒 [ORDER] Usuario autenticado:', isAuthenticated);
     console.log('🛒 [ORDER] Usuario:', req.user?.id, req.user?.email);
     console.log('🛒 [ORDER] Datos recibidos:', JSON.stringify(req.body, null, 2));
 
@@ -42,7 +45,7 @@ export const createOrder = async (req, res) => {
       // Contacto
       email,
       newsletter,
-      
+
       // Información de envío
       country,
       firstName,
@@ -54,45 +57,125 @@ export const createOrder = async (req, res) => {
       department,
       postalCode,
       phone,
-      
+
       // Información de facturación
       billing,
-      
+
       // Opciones
       deliveryMethod,
       paymentMethod,
-      billingAddress
+      billingAddress,
+
+      // Items (para usuarios invitados)
+      items: guestItems
     } = req.body;
 
-    // Obtener items del carrito del usuario
-    const cartItems = await Cart.findAll({
-      where: { user_id: req.user.id },
-      include: [
-        {
-          model: ProductVariant,
-          as: 'variant',
+    let cartItems = [];
+
+    if (isAuthenticated) {
+      // Usuario autenticado: Obtener items del carrito de la BD
+      cartItems = await Cart.findAll({
+        where: { user_id: req.user.id },
+        include: [
+          {
+            model: ProductVariant,
+            as: 'variant',
+            include: [
+              {
+                model: Fragrance,
+                as: 'fragrance',
+                include: [
+                  {
+                    model: House,
+                    as: 'house',
+                    attributes: ['id', 'name']
+                  }
+                ]
+              },
+              {
+                model: Category,
+                as: 'category',
+                attributes: ['id', 'name']
+              }
+            ]
+          }
+        ],
+        transaction
+      });
+    } else {
+      // Usuario invitado: Validar que envió items
+      if (!guestItems || !Array.isArray(guestItems) || guestItems.length === 0) {
+        console.log('🛒 [ORDER] No se recibieron items del carrito para usuario invitado');
+        await transaction.rollback();
+        return res.status(400).json({
+          success: false,
+          message: 'El carrito está vacío'
+        });
+      }
+
+      // Cargar información de productos para usuarios invitados
+      console.log(`🛒 [ORDER] Procesando ${guestItems.length} items de invitado`);
+
+      // Simular estructura de cartItems para usuarios invitados
+      console.log('🛒 [ORDER] Items recibidos del frontend:', JSON.stringify(guestItems, null, 2));
+
+      cartItems = await Promise.all(guestItems.map(async (item, index) => {
+        console.log(`🛒 [ORDER] Procesando item ${index + 1}: product_id=${item.product_id}, fragrance_id=${item.fragrance_id}`);
+
+        // Los invitados envían product_id + fragrance_id
+        const product = await Product.findByPk(item.product_id, {
           include: [
-            {
-              model: Fragrance,
-              as: 'fragrance',
-              include: [
-                {
-                  model: House,
-                  as: 'house',
-                  attributes: ['id', 'name']
-                }
-              ]
-            },
             {
               model: Category,
               as: 'category',
               attributes: ['id', 'name']
+            },
+            {
+              model: TypeVolume,
+              as: 'typeSize',
+              attributes: ['id', 'description', 'abbreviation']
             }
-          ]
+          ],
+          transaction
+        });
+
+        if (!product) {
+          console.error(`🛒 [ORDER] ❌ Producto no encontrado: ID ${item.product_id}`);
+          console.error(`🛒 [ORDER] Item completo:`, JSON.stringify(item, null, 2));
+          throw new Error(`Producto no encontrado: ID ${item.product_id}`);
         }
-      ],
-      transaction
-    });
+
+        console.log(`🛒 [ORDER] ✅ Producto encontrado: ${product.name} (ID: ${product.id})`);
+
+        const fragrance = await Fragrance.findByPk(item.fragrance_id, {
+          include: [
+            {
+              model: House,
+              as: 'house',
+              attributes: ['id', 'name']
+            }
+          ],
+          transaction
+        });
+
+        if (!fragrance) {
+          console.error(`🛒 [ORDER] ❌ Fragancia no encontrada: ID ${item.fragrance_id}`);
+          console.error(`🛒 [ORDER] Item completo:`, JSON.stringify(item, null, 2));
+          throw new Error(`Fragancia no encontrada: ID ${item.fragrance_id}. Producto: ${product.name} (ID: ${product.id}). Por favor, vacía tu carrito y vuelve a agregar los productos.`);
+        }
+
+        console.log(`🛒 [ORDER] ✅ Fragancia encontrada: ${fragrance.name} (ID: ${fragrance.id})`);
+
+        // Simular estructura de Cart para compatibilidad
+        return {
+          product_id: product.id,
+          fragrance_id: fragrance.id,
+          quantity: item.quantity,
+          product: product,
+          fragrance: fragrance
+        };
+      }));
+    }
 
     if (cartItems.length === 0) {
       console.log('🛒 [ORDER] Carrito vacío');
@@ -110,43 +193,86 @@ export const createOrder = async (req, res) => {
     const orderItemsData = [];
 
     for (const cartItem of cartItems) {
-      const variant = cartItem.variant;
+      // Detectar si es sistema nuevo (ProductVariant) o antiguo (Product + Fragrance)
+      const isVariantSystem = !!cartItem.variant;
 
-      // Verificar stock disponible
-      if (variant.stock < cartItem.quantity) {
-        await transaction.rollback();
-        return res.status(400).json({
-          success: false,
-          message: `Stock insuficiente para ${variant.fragrance.house.name} - ${variant.fragrance.name} (${variant.volume.name}). Disponible: ${variant.stock}, solicitado: ${cartItem.quantity}`
-        });
-      }
+      let unitPrice, houseName, fragranceName, productGender, volumeName, categoryName;
 
-      // Calcular precio unitario (aplicar descuentos si aplica)
-      let unitPrice = parseFloat(variant.price);
+      if (isVariantSystem) {
+        // Sistema nuevo: ProductVariant
+        const variant = cartItem.variant;
 
-      // Aplicar descuento para mayoristas en productos con descuento
-      if (req.user.role === 'mayorista' && variant.discount_percentage > 0) {
-        unitPrice = unitPrice - (unitPrice * variant.discount_percentage / 100);
-      } else if (variant.discount_percentage > 0) {
-        unitPrice = unitPrice - (unitPrice * variant.discount_percentage / 100);
+        // Verificar stock disponible
+        if (variant.stock < cartItem.quantity) {
+          await transaction.rollback();
+          return res.status(400).json({
+            success: false,
+            message: `Stock insuficiente para ${variant.fragrance.house.name} - ${variant.fragrance.name} (${variant.volume.name}). Disponible: ${variant.stock}, solicitado: ${cartItem.quantity}`
+          });
+        }
+
+        // Calcular precio unitario (aplicar descuentos si aplica)
+        unitPrice = parseFloat(variant.price);
+
+        // Aplicar descuento para mayoristas en productos con descuento (solo usuarios autenticados)
+        if (isAuthenticated && req.user.role === 'mayorista' && variant.discount_percentage > 0) {
+          unitPrice = unitPrice - (unitPrice * variant.discount_percentage / 100);
+        } else if (variant.discount_percentage > 0) {
+          unitPrice = unitPrice - (unitPrice * variant.discount_percentage / 100);
+        }
+
+        houseName = variant.fragrance.house.name;
+        fragranceName = variant.fragrance.name;
+        productGender = variant.fragrance.gender;
+        volumeName = variant.volume.name;
+        categoryName = variant.category.name;
+      } else {
+        // Sistema antiguo: Product + Fragrance (usado por Cart)
+        const product = cartItem.product;
+        const fragrance = cartItem.fragrance;
+
+        // NO verificar stock (sistema antiguo es todo bajo pedido)
+
+        // Calcular precio unitario (aplicar descuentos si aplica)
+        unitPrice = parseFloat(product.price);
+
+        // Aplicar descuento para mayoristas en productos con descuento (solo usuarios autenticados)
+        if (isAuthenticated && req.user.role === 'mayorista' && product.discount_percentage > 0) {
+          unitPrice = unitPrice - (unitPrice * product.discount_percentage / 100);
+        } else if (product.discount_percentage > 0) {
+          unitPrice = unitPrice - (unitPrice * product.discount_percentage / 100);
+        }
+
+        houseName = fragrance.house.name;
+        fragranceName = fragrance.name;
+        productGender = product.gender;
+        // Formatear volumen con unidad de medida
+        if (product.volume && product.typeSize) {
+          volumeName = `${product.volume}${product.typeSize.abbreviation}`;
+        } else if (product.volume) {
+          volumeName = `${product.volume}`;
+        } else {
+          volumeName = 'N/A';
+        }
+        categoryName = product.category.name;
       }
 
       const totalPrice = unitPrice * cartItem.quantity;
       subtotal += totalPrice;
 
       orderItemsData.push({
-        variant_id: variant.id,
-        house_name: variant.fragrance.house.name,
-        fragrance_name: variant.fragrance.name,
-        gender: variant.fragrance.gender,
-        volume: variant.volume.name,
-        category: variant.category.name,
+        variant_id: isVariantSystem ? cartItem.variant.id : null,
+        house_name: houseName,
+        fragrance_name: fragranceName,
+        gender: productGender,
+        volume: volumeName,
+        category: categoryName,
         quantity: cartItem.quantity,
         unit_price: parseFloat(unitPrice.toFixed(2)),
         total_price: parseFloat(totalPrice.toFixed(2))
       });
 
-      console.log(`🛒 [ORDER] Item: ${variant.fragrance.house.name} ${variant.fragrance.name} ${variant.volume.name} - Cantidad: ${cartItem.quantity} - Precio unitario: ${unitPrice} - Total: ${totalPrice}`);
+      console.log(`🛒 [ORDER] Item: ${houseName} ${fragranceName} ${volumeName} - Cantidad: ${cartItem.quantity} - Precio unitario: ${unitPrice} - Total: ${totalPrice}`);
     }
 
     // Preparar dirección de envío
@@ -212,7 +338,7 @@ export const createOrder = async (req, res) => {
 
     // Crear la orden
     const order = await Order.create({
-      user_id: req.user.id,
+      user_id: isAuthenticated ? req.user.id : null, // NULL para usuarios invitados
       order_number: orderNumber,
       status: 'pending',
       subtotal: subtotal,
@@ -241,29 +367,38 @@ export const createOrder = async (req, res) => {
 
     console.log(`🛒 [ORDER] ${orderItems.length} items de orden creados`);
 
-    // Actualizar stock de variantes de productos
+    // Actualizar stock de variantes de productos (solo si usa sistema de variants)
     for (const cartItem of cartItems) {
-      await ProductVariant.update(
-        {
-          stock: sequelize.literal(`stock - ${cartItem.quantity}`)
-        },
-        {
-          where: {
-            id: cartItem.variant_id
+      if (cartItem.variant) {
+        // Solo actualizar stock para sistema nuevo (ProductVariant)
+        await ProductVariant.update(
+          {
+            stock: sequelize.literal(`stock - ${cartItem.quantity}`)
           },
-          transaction
-        }
-      );
-      console.log(`🛒 [ORDER] Stock actualizado para variante ID: ${cartItem.variant_id} - Cantidad descontada: ${cartItem.quantity}`);
+          {
+            where: {
+              id: cartItem.variant.id
+            },
+            transaction
+          }
+        );
+        console.log(`🛒 [ORDER] Stock actualizado para variante ID: ${cartItem.variant.id} - Cantidad descontada: ${cartItem.quantity}`);
+      } else {
+        // Sistema antiguo (Product + Fragrance): NO actualizar stock (todo es bajo pedido)
+        console.log(`🛒 [ORDER] Sistema bajo pedido - No se actualiza stock para ${cartItem.product.name}`);
+      }
     }
 
-    // Limpiar el carrito del usuario
-    await Cart.destroy({
-      where: { user_id: req.user.id },
-      transaction
-    });
-
-    console.log('🛒 [ORDER] Carrito limpiado');
+    // Limpiar el carrito del usuario (solo si está autenticado)
+    if (isAuthenticated) {
+      await Cart.destroy({
+        where: { user_id: req.user.id },
+        transaction
+      });
+      console.log('🛒 [ORDER] Carrito limpiado en BD');
+    } else {
+      console.log('🛒 [ORDER] Usuario invitado - carrito se limpiará en frontend');
+    }
 
     // Confirmar transacción
     await transaction.commit();

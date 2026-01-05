@@ -136,6 +136,13 @@ export const initializeDatabase = async () => {
       `);
 
       if (tables.length > 0) {
+        // Permitir user_id NULL para compras de invitados
+        await sequelize.query(`
+          ALTER TABLE orders
+          MODIFY COLUMN user_id INT NULL
+        `);
+        console.log('✅ user_id en orders ahora permite NULL (compras de invitados)');
+
         // Actualizar ENUM de payment_method para incluir nuevos métodos
         await sequelize.query(`
           ALTER TABLE orders

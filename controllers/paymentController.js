@@ -1,6 +1,5 @@
 import { MercadoPagoConfig, Preference, Payment } from 'mercadopago';
 import { Order, OrderItem } from '../models/Order.js';
-import Product from '../models/Product.js';
 
 // Configurar Mercado Pago
 const client = new MercadoPagoConfig({
@@ -37,22 +36,19 @@ export const createPaymentPreference = async (req, res) => {
     }
 
     // Obtener la orden con sus items
+    const whereClause = { id: orderId };
+
+    // Si hay usuario autenticado, verificar que la orden le pertenezca
+    if (req.user) {
+      whereClause.user_id = req.user.id;
+    }
+
     const order = await Order.findOne({
-      where: {
-        id: orderId,
-        user_id: req.user.id // Verificar que la orden pertenezca al usuario
-      },
+      where: whereClause,
       include: [
         {
           model: OrderItem,
-          as: 'items',
-          include: [
-            {
-              model: Product,
-              as: 'product',
-              attributes: ['id', 'name']
-            }
-          ]
+          as: 'items'
         }
       ]
     });
@@ -76,11 +72,11 @@ export const createPaymentPreference = async (req, res) => {
     }
 
     // Construir items para Mercado Pago
-    const items = order.items.map(item => ({
-      id: item.product_id.toString(),
-      title: item.product?.name || `Producto ${item.product_id}`,
-      description: `Talla: ${item.size}, Color: ${item.color}`,
-      category_id: 'fashion',
+    const items = order.items.map((item, index) => ({
+      id: (item.id || index + 1).toString(),
+      title: `${item.house_name} - ${item.fragrance_name}`,
+      description: `${item.category} ${item.volume} ${item.gender}`,
+      category_id: 'perfumes',
       quantity: item.quantity,
       currency_id: 'COP', // Peso colombiano
       unit_price: parseFloat(item.unit_price)
@@ -91,6 +87,13 @@ export const createPaymentPreference = async (req, res) => {
     // URLs de retorno
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
     const backendUrl = process.env.BACKEND_URL || 'http://localhost:3001';
+
+    console.log('💳 [PAYMENT] Frontend URL:', frontendUrl);
+    console.log('💳 [PAYMENT] Backend URL:', backendUrl);
+
+    // Detectar si estamos en localhost (desarrollo)
+    const isLocalhost = frontendUrl.includes('localhost') || frontendUrl.includes('127.0.0.1');
+    console.log('💳 [PAYMENT] Is localhost:', isLocalhost);
 
     // Crear la preferencia de pago
     const preferenceData = {
@@ -114,13 +117,20 @@ export const createPaymentPreference = async (req, res) => {
         failure: `${frontendUrl}/payment/failure?order_id=${order.id}`,
         pending: `${frontendUrl}/payment/pending?order_id=${order.id}`
       },
-      // auto_return solo en producción o si se desea
-      // auto_return: 'approved',
       external_reference: order.order_number,
       notification_url: `${backendUrl}/api/payments/webhook`,
-      statement_descriptor: 'DulceTienda'
+      statement_descriptor: 'GRASSE'
     };
 
+    // Solo activar auto_return en producción (MercadoPago no acepta localhost)
+    if (!isLocalhost) {
+      preferenceData.auto_return = 'approved';
+      console.log('💳 [PAYMENT] Auto-return activado para producción');
+    } else {
+      console.log('💳 [PAYMENT] Auto-return desactivado (localhost)');
+    }
+
+    console.log('💳 [PAYMENT] Preference Data:', JSON.stringify(preferenceData, null, 2));
     console.log('💳 [PAYMENT] Creando preferencia con Mercado Pago...');
     const response = await preference.create({ body: preferenceData });
 
@@ -258,11 +268,14 @@ export const getPaymentStatus = async (req, res) => {
 
     console.log('💳 [PAYMENT STATUS] Consultando estado de pago para orden:', orderId);
 
+    // Construir whereClause - Si hay usuario, verificar que le pertenezca
+    const whereClause = { id: orderId };
+    if (req.user) {
+      whereClause.user_id = req.user.id;
+    }
+
     const order = await Order.findOne({
-      where: {
-        id: orderId,
-        user_id: req.user.id
-      }
+      where: whereClause
     });
 
     if (!order) {
@@ -280,7 +293,9 @@ export const getPaymentStatus = async (req, res) => {
         paymentStatus: order.payment_status,
         orderStatus: order.status,
         paymentMethod: order.payment_method,
-        paymentDetails: order.payment_details
+        paymentDetails: order.payment_details,
+        total: order.total,
+        customerEmail: order.customer_email
       }
     });
 
