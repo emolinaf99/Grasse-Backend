@@ -43,7 +43,8 @@ const createUploadDirectories = () => {
     path.join(baseDir, 'houses'),
     path.join(baseDir, 'fragrances'),
     path.join(baseDir, 'banners'),
-    path.join(baseDir, 'banner')
+    path.join(baseDir, 'banner'),
+    path.join(baseDir, 'payment_receipts')
   ];
 
   directories.forEach(dir => {
@@ -285,6 +286,96 @@ export const initializeDatabase = async () => {
       console.log('⚠️  Error actualizando products:', err.message);
     }
 
+    // Agregar columna amount_paid a orders (sistema de cuentas por cobrar)
+    try {
+      console.log('🔧 Actualizando orders (agregando amount_paid para cuentas por cobrar)...');
+
+      // Verificar si la tabla orders existe
+      const [tables] = await sequelize.query(`
+        SELECT TABLE_NAME
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = '${process.env.DB_NAME}'
+        AND TABLE_NAME = 'orders'
+      `);
+
+      if (tables.length > 0) {
+        // Verificar si la columna amount_paid existe
+        const [columnCheck] = await sequelize.query(`
+          SELECT COLUMN_NAME
+          FROM information_schema.COLUMNS
+          WHERE TABLE_SCHEMA = '${process.env.DB_NAME}'
+          AND TABLE_NAME = 'orders'
+          AND COLUMN_NAME = 'amount_paid'
+        `);
+
+        // Agregar columna amount_paid si no existe
+        if (columnCheck.length === 0) {
+          await sequelize.query(`
+            ALTER TABLE orders
+            ADD COLUMN amount_paid DECIMAL(10, 2) DEFAULT 0
+            COMMENT 'Total pagado (suma de abonos)'
+          `);
+          console.log('✅ Columna amount_paid agregada a orders');
+
+          // Actualizar órdenes existentes que ya están pagadas
+          await sequelize.query(`
+            UPDATE orders
+            SET amount_paid = total
+            WHERE id > 0
+            AND payment_status = 'paid'
+            AND (amount_paid IS NULL OR amount_paid = 0)
+          `);
+          console.log('✅ Órdenes pagadas existentes actualizadas con amount_paid');
+        } else {
+          console.log('ℹ️  Columna amount_paid ya existe en orders');
+        }
+      } else {
+        console.log('ℹ️  Tabla orders no existe aún, se creará con sync()');
+      }
+    } catch (err) {
+      console.log('⚠️  Error actualizando orders (amount_paid):', err.message);
+    }
+
+    // Crear tabla payment_records (sistema de cuentas por cobrar)
+    try {
+      console.log('🔧 Verificando tabla payment_records...');
+
+      // Verificar si la tabla payment_records existe
+      const [tables] = await sequelize.query(`
+        SELECT TABLE_NAME
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = '${process.env.DB_NAME}'
+        AND TABLE_NAME = 'payment_records'
+      `);
+
+      if (tables.length === 0) {
+        await sequelize.query(`
+          CREATE TABLE payment_records (
+            id INT PRIMARY KEY AUTO_INCREMENT,
+            order_id INT NOT NULL,
+            amount DECIMAL(10, 2) NOT NULL COMMENT 'Monto del abono',
+            receipt_url VARCHAR(500) NOT NULL COMMENT 'URL del comprobante de pago',
+            notes TEXT COMMENT 'Notas adicionales del pago',
+            registered_by INT NOT NULL COMMENT 'Usuario que registró el pago',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            CONSTRAINT fk_payment_records_order
+              FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+            CONSTRAINT fk_payment_records_user
+              FOREIGN KEY (registered_by) REFERENCES users(id),
+            INDEX idx_payment_records_order_id (order_id),
+            INDEX idx_payment_records_registered_by (registered_by)
+          ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+          COMMENT='Registro de abonos/pagos parciales para cuentas por cobrar'
+        `);
+        console.log('✅ Tabla payment_records creada exitosamente');
+      } else {
+        console.log('ℹ️  Tabla payment_records ya existe');
+      }
+    } catch (err) {
+      console.log('⚠️  Error creando tabla payment_records:', err.message);
+    }
+
     // Sincronizar modelos con la base de datos (crear tablas si no existen)
     // alter: true permite actualizar las columnas según los modelos
     await sequelize.sync({ alter: true });
@@ -489,19 +580,19 @@ const createDefaultERPUsers = async () => {
       {
         role: 'ventas',
         email: 'ventas@grassehouse.co',
-        first_name: 'Usuario',
+        first_name: 'Ventas',
         last_name: 'Ventas'
       },
       {
         role: 'logistica',
         email: 'logistica@grassehouse.co',
-        first_name: 'Usuario',
+        first_name: 'Logística',
         last_name: 'Logística'
       },
       {
         role: 'produccion',
         email: 'produccion@grassehouse.co',
-        first_name: 'Usuario',
+        first_name: 'Producción',
         last_name: 'Producción'
       }
     ];

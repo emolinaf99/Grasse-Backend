@@ -551,13 +551,13 @@ export async function getFeaturedFragrances(req, res) {
 
 /**
  * GET /api/fragrances/mas-vendidas
- * Obtener las fragancias más vendidas por género
- * 5 masculinas, 5 femeninas, 5 unisex
+ * Obtener las 10 fragancias más vendidas en total
+ * Basado en la cantidad de unidades vendidas en órdenes confirmadas
  */
 export async function getMasVendidas(req, res) {
   try {
-    // Consulta SQL para obtener las fragancias más vendidas por género
-    const [masculino] = await sequelize.query(`
+    // Consulta SQL para obtener las 10 fragancias más vendidas
+    const [topFragrances] = await sequelize.query(`
       SELECT
         f.id,
         f.name,
@@ -571,63 +571,15 @@ export async function getMasVendidas(req, res) {
       INNER JOIN houses h ON f.house_id = h.id
       INNER JOIN order_items oi ON f.name = oi.fragrance_name AND h.name = oi.house_name
       INNER JOIN orders o ON oi.order_id = o.id
-      WHERE f.gender = 'masculino'
-        AND f.is_active = 1
+      WHERE f.is_active = 1
         AND o.status IN ('confirmed', 'processing', 'finished', 'shipped', 'delivered')
       GROUP BY f.id, f.name, f.description, f.gender, f.house_id, h.name, h.logo
       ORDER BY total_vendido DESC
-      LIMIT 5
+      LIMIT 10
     `);
 
-    const [femenino] = await sequelize.query(`
-      SELECT
-        f.id,
-        f.name,
-        f.description,
-        f.gender,
-        f.house_id,
-        h.name as house_name,
-        h.logo as house_logo,
-        SUM(oi.quantity) as total_vendido
-      FROM fragrances f
-      INNER JOIN houses h ON f.house_id = h.id
-      INNER JOIN order_items oi ON f.name = oi.fragrance_name AND h.name = oi.house_name
-      INNER JOIN orders o ON oi.order_id = o.id
-      WHERE f.gender = 'femenino'
-        AND f.is_active = 1
-        AND o.status IN ('confirmed', 'processing', 'finished', 'shipped', 'delivered')
-      GROUP BY f.id, f.name, f.description, f.gender, f.house_id, h.name, h.logo
-      ORDER BY total_vendido DESC
-      LIMIT 5
-    `);
-
-    const [unisex] = await sequelize.query(`
-      SELECT
-        f.id,
-        f.name,
-        f.description,
-        f.gender,
-        f.house_id,
-        h.name as house_name,
-        h.logo as house_logo,
-        SUM(oi.quantity) as total_vendido
-      FROM fragrances f
-      INNER JOIN houses h ON f.house_id = h.id
-      INNER JOIN order_items oi ON f.name = oi.fragrance_name AND h.name = oi.house_name
-      INNER JOIN orders o ON oi.order_id = o.id
-      WHERE f.gender = 'unisex'
-        AND f.is_active = 1
-        AND o.status IN ('confirmed', 'processing', 'finished', 'shipped', 'delivered')
-      GROUP BY f.id, f.name, f.description, f.gender, f.house_id, h.name, h.logo
-      ORDER BY total_vendido DESC
-      LIMIT 5
-    `);
-
-    // Combinar todos los resultados
-    const fragrances = [...masculino, ...femenino, ...unisex];
-
-    // Si no hay ventas aún, obtener fragancias destacadas o aleatorias
-    if (fragrances.length === 0) {
+    // Si no hay ventas aún, obtener fragancias destacadas como fallback
+    if (topFragrances.length === 0) {
       const fallbackFragrances = await Fragrance.findAll({
         where: { is_active: true },
         include: [
@@ -637,7 +589,7 @@ export async function getMasVendidas(req, res) {
             attributes: ['id', 'name', 'logo']
           }
         ],
-        limit: 15,
+        limit: 10,
         order: [['is_featured', 'DESC'], ['created_at', 'DESC']]
       });
 
@@ -662,7 +614,7 @@ export async function getMasVendidas(req, res) {
     res.json({
       success: true,
       data: {
-        fragrances
+        fragrances: topFragrances
       }
     });
   } catch (error) {

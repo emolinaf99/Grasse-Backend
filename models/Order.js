@@ -90,6 +90,11 @@ const Order = sequelize.define('Order', {
   notes: {
     type: DataTypes.TEXT,
     allowNull: true
+  },
+  amount_paid: {
+    type: DataTypes.DECIMAL(10, 2),
+    defaultValue: 0,
+    comment: 'Total pagado (suma de abonos)'
   }
 }, {
   tableName: 'orders',
@@ -165,6 +170,11 @@ const OrderItem = sequelize.define('OrderItem', {
     type: DataTypes.DECIMAL(10, 2),
     allowNull: true,
     comment: 'Cantidad de fragancia (en gramos) necesaria para este producto'
+  },
+  fragrance_purchased: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+    comment: 'Indica si la fragancia de este item ya fue pedida a proveedores'
   }
 }, {
   tableName: 'order_items',

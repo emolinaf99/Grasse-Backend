@@ -8,14 +8,12 @@ import { authenticate } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// Rutas públicas
+// Rutas públicas (para checkout de invitados)
 router.post('/webhook', handlePaymentWebhook);
-router.post('/create-preference', createPaymentPreference); // Público para checkout de invitados
+router.post('/create-preference', createPaymentPreference);
+router.get('/status/:orderId', getPaymentStatus); // Público para que invitados vean su orden
 
 // Rutas protegidas para usuarios autenticados
 router.use(authenticate);
-
-// Obtener estado del pago de una orden
-router.get('/status/:orderId', getPaymentStatus);
 
 export default router;

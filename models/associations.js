@@ -6,6 +6,7 @@ import ProductVariant from './ProductVariant.js';
 import Cart from './Cart.js';
 import Favorite from './Favorite.js';
 import { Order, OrderItem } from './Order.js';
+import PaymentRecord from './PaymentRecord.js';
 import TypeVolume from './TypeVolume.js';
 import House from './House.js';
 import Fragrance from './Fragrance.js';
@@ -106,6 +107,14 @@ Order.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 Order.hasMany(OrderItem, { foreignKey: 'order_id', as: 'items' });
 OrderItem.belongsTo(Order, { foreignKey: 'order_id', as: 'order' });
 
+// ==========================================
+// PAYMENT RECORD (Registros de Pago/Abonos)
+// ==========================================
+Order.hasMany(PaymentRecord, { foreignKey: 'order_id', as: 'paymentRecords' });
+PaymentRecord.belongsTo(Order, { foreignKey: 'order_id', as: 'order' });
+PaymentRecord.belongsTo(User, { foreignKey: 'registered_by', as: 'registeredByUser' });
+User.hasMany(PaymentRecord, { foreignKey: 'registered_by', as: 'registeredPayments' });
+
 // Alias para compatibilidad con código legacy
 const TypeSize = TypeVolume;
 
@@ -119,6 +128,7 @@ export {
   Favorite,
   Order,
   OrderItem,
+  PaymentRecord,
   TypeVolume,
   House,
   Fragrance,
