@@ -553,9 +553,21 @@ export async function getFeaturedFragrances(req, res) {
  * GET /api/fragrances/mas-vendidas
  * Obtener las 10 fragancias más vendidas en total
  * Basado en la cantidad de unidades vendidas en órdenes confirmadas
+ *
+ * Si existe al menos una venta en la base de datos, usa SOLO datos reales.
+ * El fallback solo se usa si NO hay ninguna orden en el sistema.
  */
 export async function getMasVendidas(req, res) {
   try {
+    // Primero verificar si existen órdenes confirmadas en el sistema
+    const [orderCheck] = await sequelize.query(`
+      SELECT COUNT(*) as total_orders
+      FROM orders
+      WHERE status IN ('confirmed', 'processing', 'finished', 'shipped', 'delivered')
+    `);
+
+    const hasOrders = orderCheck[0]?.total_orders > 0;
+
     // Consulta SQL para obtener las 10 fragancias más vendidas
     const [topFragrances] = await sequelize.query(`
       SELECT
@@ -578,43 +590,44 @@ export async function getMasVendidas(req, res) {
       LIMIT 10
     `);
 
-    // Si no hay ventas aún, obtener fragancias destacadas como fallback
-    if (topFragrances.length === 0) {
-      const fallbackFragrances = await Fragrance.findAll({
-        where: { is_active: true },
-        include: [
-          {
-            model: House,
-            as: 'house',
-            attributes: ['id', 'name', 'logo']
-          }
-        ],
-        limit: 10,
-        order: [['is_featured', 'DESC'], ['created_at', 'DESC']]
-      });
-
+    // Si hay órdenes en el sistema, usar SOLO datos reales (sin fallback)
+    if (hasOrders) {
       res.json({
         success: true,
         data: {
-          fragrances: fallbackFragrances.map(f => ({
-            id: f.id,
-            name: f.name,
-            description: f.description,
-            gender: f.gender,
-            house_id: f.house_id,
-            house_name: f.house?.name,
-            house_logo: f.house?.logo,
-            total_vendido: 0
-          }))
+          fragrances: topFragrances // Puede estar vacío si las fragancias no coinciden
         }
       });
       return;
     }
 
+    // SOLO usar fallback si NO hay ninguna orden en el sistema
+    const fallbackFragrances = await Fragrance.findAll({
+      where: { is_active: true },
+      include: [
+        {
+          model: House,
+          as: 'house',
+          attributes: ['id', 'name', 'logo']
+        }
+      ],
+      limit: 10,
+      order: [['is_featured', 'DESC'], ['created_at', 'DESC']]
+    });
+
     res.json({
       success: true,
       data: {
-        fragrances: topFragrances
+        fragrances: fallbackFragrances.map(f => ({
+          id: f.id,
+          name: f.name,
+          description: f.description,
+          gender: f.gender,
+          house_id: f.house_id,
+          house_name: f.house?.name,
+          house_logo: f.house?.logo,
+          total_vendido: 0
+        }))
       }
     });
   } catch (error) {

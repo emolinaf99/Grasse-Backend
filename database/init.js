@@ -578,10 +578,10 @@ const createDefaultERPUsers = async () => {
   try {
     const erpRoles = [
       {
-        role: 'ventas',
-        email: 'ventas@grassehouse.co',
-        first_name: 'Ventas',
-        last_name: 'Ventas'
+        role: 'comercial',
+        email: 'comercial@grassehouse.co',
+        first_name: 'Comercial',
+        last_name: 'Comercial'
       },
       {
         role: 'logistica',
