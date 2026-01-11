@@ -96,7 +96,14 @@ export const getAllProducts = async (req, res) => {
         {
           model: Category,
           as: 'category',
-          attributes: ['id', 'name']
+          attributes: ['id', 'name'],
+          include: [
+            {
+              model: TypeVolume,
+              as: 'typeSize',
+              attributes: ['id', 'description', 'abbreviation']
+            }
+          ]
         },
         {
           model: ProductImage,
@@ -228,7 +235,14 @@ export const getNewProducts = async (req, res) => {
         {
           model: Category,
           as: 'category',
-          attributes: ['id', 'name']
+          attributes: ['id', 'name'],
+          include: [
+            {
+              model: TypeVolume,
+              as: 'typeSize',
+              attributes: ['id', 'description', 'abbreviation']
+            }
+          ]
         },
         {
           model: ProductImage,
@@ -307,7 +321,14 @@ export const getSaleProducts = async (req, res) => {
         {
           model: Category,
           as: 'category',
-          attributes: ['id', 'name']
+          attributes: ['id', 'name'],
+          include: [
+            {
+              model: TypeVolume,
+              as: 'typeSize',
+              attributes: ['id', 'description', 'abbreviation']
+            }
+          ]
         },
         {
           model: ProductImage,
@@ -680,6 +701,107 @@ export const getHouses = async (req, res) => {
     });
   } catch (error) {
     console.error('Error obteniendo casas:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error interno del servidor'
+    });
+  }
+};
+
+// Obtener productos más vendidos
+export const getBestSellingProducts = async (req, res) => {
+  try {
+    const { limit = 4, exclude } = req.query;
+
+    // Query para obtener productos más vendidos basado en order_items
+    // Agrupamos por category y volume para hacer match con productos
+    const [salesData] = await sequelize.query(`
+      SELECT
+        oi.category,
+        oi.volume,
+        SUM(oi.quantity) as total_vendido
+      FROM order_items oi
+      INNER JOIN orders o ON oi.order_id = o.id
+      WHERE o.status NOT IN ('cancelled')
+      GROUP BY oi.category, oi.volume
+      ORDER BY total_vendido DESC
+      LIMIT 20
+    `);
+
+    // Obtener todos los productos activos con sus relaciones
+    const whereClause = { is_active: true };
+    if (exclude) {
+      whereClause.id = { [Op.ne]: parseInt(exclude) };
+    }
+
+    const products = await Product.findAll({
+      where: whereClause,
+      include: [
+        {
+          model: Category,
+          as: 'category',
+          attributes: ['id', 'name'],
+          include: [
+            {
+              model: TypeVolume,
+              as: 'typeSize',
+              attributes: ['id', 'description', 'abbreviation']
+            }
+          ]
+        },
+        {
+          model: ProductImage,
+          as: 'images'
+        }
+      ]
+    });
+
+    // Hacer match entre ventas y productos
+    const productsWithSales = [];
+
+    for (const sale of salesData) {
+      // Buscar producto que coincida con category name y volume
+      const matchingProduct = products.find(p => {
+        const categoryMatch = p.category?.name?.toLowerCase() === sale.category?.toLowerCase();
+        const volumeMatch = parseFloat(p.volume) === parseFloat(sale.volume?.replace(/[^\d.]/g, ''));
+        return categoryMatch && volumeMatch;
+      });
+
+      if (matchingProduct && !productsWithSales.find(ps => ps.id === matchingProduct.id)) {
+        const productData = addFinalPrice(matchingProduct);
+        productsWithSales.push({
+          ...productData,
+          total_vendido: parseInt(sale.total_vendido)
+        });
+      }
+
+      if (productsWithSales.length >= parseInt(limit)) break;
+    }
+
+    // Si no hay suficientes productos vendidos, completar con productos destacados
+    if (productsWithSales.length < parseInt(limit)) {
+      const remainingCount = parseInt(limit) - productsWithSales.length;
+      const existingIds = productsWithSales.map(p => p.id);
+
+      const featuredProducts = products
+        .filter(p => !existingIds.includes(p.id))
+        .slice(0, remainingCount)
+        .map(p => ({
+          ...addFinalPrice(p),
+          total_vendido: 0
+        }));
+
+      productsWithSales.push(...featuredProducts);
+    }
+
+    res.json({
+      success: true,
+      data: {
+        products: productsWithSales
+      }
+    });
+  } catch (error) {
+    console.error('Error obteniendo productos más vendidos:', error);
     res.status(500).json({
       success: false,
       message: 'Error interno del servidor'

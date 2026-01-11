@@ -32,7 +32,7 @@ export const getCart = async (req, res) => {
             {
               model: TypeVolume,
               as: 'typeSize',
-              attributes: ['id', 'name', 'abbreviation']
+              attributes: ['id', 'description', 'abbreviation']
             }
           ]
         },
@@ -83,7 +83,7 @@ export const getCart = async (req, res) => {
           volume: product.volume,
           typeSize: product.typeSize ? {
             id: product.typeSize.id,
-            name: product.typeSize.name,
+            description: product.typeSize.description,
             abbreviation: product.typeSize.abbreviation
           } : null
         },

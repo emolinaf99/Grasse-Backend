@@ -29,22 +29,25 @@ const updateCartValidation = [
   body('quantity').isInt({ min: 1 }).withMessage('Cantidad debe ser mayor a 0')
 ];
 
+// Roles que pueden usar el carrito (clientes + ERP)
+const cartRoles = ['cliente', 'mayorista', 'admin', 'comercial', 'logistica', 'produccion'];
+
 // Obtener carrito del usuario
-router.get('/', authenticate, authorize('cliente', 'mayorista', 'admin'), getCart);
+router.get('/', authenticate, authorize(...cartRoles), getCart);
 
 // Agregar al carrito (producto + referencia)
-router.post('/', authenticate, authorize('cliente', 'mayorista', 'admin'), addToCartValidation, addToCart);
+router.post('/', authenticate, authorize(...cartRoles), addToCartValidation, addToCart);
 
 // Actualizar cantidad de un item
-router.put('/:id', authenticate, authorize('cliente', 'mayorista', 'admin'), updateCartValidation, updateCartItem);
+router.put('/:id', authenticate, authorize(...cartRoles), updateCartValidation, updateCartItem);
 
 // Eliminar item del carrito
-router.delete('/:id', authenticate, authorize('cliente', 'mayorista', 'admin'), removeFromCart);
+router.delete('/:id', authenticate, authorize(...cartRoles), removeFromCart);
 
 // Vaciar carrito completo
-router.delete('/', authenticate, authorize('cliente', 'mayorista', 'admin'), clearCart);
+router.delete('/', authenticate, authorize(...cartRoles), clearCart);
 
 // Verificar si un producto+referencia está en el carrito
-router.get('/check/:product_id/:fragrance_id', authenticate, authorize('cliente', 'mayorista', 'admin'), checkCartItem);
+router.get('/check/:product_id/:fragrance_id', authenticate, authorize(...cartRoles), checkCartItem);
 
 export default router;

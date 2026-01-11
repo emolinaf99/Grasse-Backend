@@ -6,6 +6,7 @@ import {
   getProductById,
   getNewProducts,
   getSaleProducts,
+  getBestSellingProducts,
   createProduct,
   updateProduct,
   deactivateProduct,
@@ -108,6 +109,10 @@ router.get('/new', getNewProducts);
 // Obtener productos en rebaja
 router.get('/rebajas', getSaleProducts);
 router.get('/sale', getSaleProducts);
+
+// Obtener productos más vendidos
+router.get('/mas-vendidos', getBestSellingProducts);
+router.get('/best-sellers', getBestSellingProducts);
 
 // Obtener todas las casas (para el select de Casa en detalle de producto)
 router.get('/houses', getHouses);
