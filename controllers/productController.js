@@ -61,7 +61,7 @@ export const getAllProducts = async (req, res) => {
       where.category_id = category;
     }
 
-    if (gender && ['masculino', 'femenino', 'unisex'].includes(gender)) {
+    if (gender && ['masculino', 'femenino', 'unisex', 'todos'].includes(gender)) {
       where.gender = gender;
     }
 
@@ -208,7 +208,7 @@ export const getNewProducts = async (req, res) => {
     const offset = (page - 1) * limit;
     const where = { is_active: true };
 
-    if (gender && ['masculino', 'femenino', 'unisex'].includes(gender)) {
+    if (gender && ['masculino', 'femenino', 'unisex', 'todos'].includes(gender)) {
       where.gender = gender;
     }
 
@@ -298,7 +298,7 @@ export const getSaleProducts = async (req, res) => {
       discount_percentage: { [Op.gt]: 0 }
     };
 
-    if (gender && ['masculino', 'femenino', 'unisex'].includes(gender)) {
+    if (gender && ['masculino', 'femenino', 'unisex', 'todos'].includes(gender)) {
       where.gender = gender;
     }
 
@@ -821,7 +821,7 @@ export const getFragrancesByHouse = async (req, res) => {
     };
 
     // Filtrar por género si se especifica
-    if (gender && ['masculino', 'femenino', 'unisex'].includes(gender)) {
+    if (gender && ['masculino', 'femenino', 'unisex', 'todos'].includes(gender)) {
       where.gender = gender;
     }
 

@@ -53,10 +53,10 @@ const Product = sequelize.define('Product', {
     }
   },
   gender: {
-    type: DataTypes.ENUM('masculino', 'femenino', 'unisex'),
+    type: DataTypes.ENUM('masculino', 'femenino', 'unisex', 'todos'),
     allowNull: false,
     defaultValue: 'unisex',
-    comment: 'Género del producto (afecta diseño del envase)'
+    comment: 'Género del producto (afecta diseño del envase). "todos" permite cualquier fragancia.'
   },
   main_image: {
     type: DataTypes.STRING(255),

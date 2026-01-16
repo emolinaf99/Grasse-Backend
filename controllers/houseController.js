@@ -87,7 +87,7 @@ export async function getFragrancesByHouse(req, res) {
     const { gender } = req.query;
 
     const where = { house_id: houseId, is_active: true };
-    if (gender && ['masculino', 'femenino', 'unisex'].includes(gender)) {
+    if (gender && ['masculino', 'femenino', 'unisex', 'todos'].includes(gender)) {
       where.gender = gender;
     }
 

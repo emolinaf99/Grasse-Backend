@@ -85,14 +85,14 @@ const createProductValidation = [
   body('price').isFloat({ min: 0 }).withMessage('Precio debe ser mayor o igual a 0'),
   body('category_id').isInt({ min: 1 }).withMessage('Categoría es requerida'),
   body('discount_percentage').optional().isFloat({ min: 0, max: 100 }).withMessage('Descuento debe ser entre 0 y 100'),
-  body('gender').optional().isIn(['masculino', 'femenino', 'unisex']).withMessage('Género inválido')
+  body('gender').optional().isIn(['masculino', 'femenino', 'unisex', 'todos']).withMessage('Género inválido')
 ];
 
 const updateProductValidation = [
   body('name').optional().trim().notEmpty().withMessage('Nombre no puede estar vacío'),
   body('price').optional().isFloat({ min: 0 }).withMessage('Precio debe ser mayor o igual a 0'),
   body('discount_percentage').optional().isFloat({ min: 0, max: 100 }).withMessage('Descuento debe ser entre 0 y 100'),
-  body('gender').optional().isIn(['masculino', 'femenino', 'unisex']).withMessage('Género inválido')
+  body('gender').optional().isIn(['masculino', 'femenino', 'unisex', 'todos']).withMessage('Género inválido')
 ];
 
 // ==========================================

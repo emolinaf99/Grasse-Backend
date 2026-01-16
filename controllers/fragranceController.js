@@ -20,7 +20,7 @@ export async function getAllFragrances(req, res) {
     // Si no se especifica is_active, mostrar todas las fragancias (para admin)
 
     if (house_id) where.house_id = house_id;
-    if (gender && ['masculino', 'femenino', 'unisex'].includes(gender)) {
+    if (gender && ['masculino', 'femenino', 'unisex', 'todos'].includes(gender)) {
       where.gender = gender;
     }
     if (is_featured === 'true') where.is_featured = true;

@@ -45,7 +45,7 @@ export const getCategoryById = async (req, res) => {
     };
 
     // Filtros de género
-    if (gender && ['masculino', 'femenino', 'unisex'].includes(gender)) {
+    if (gender && ['masculino', 'femenino', 'unisex', 'todos'].includes(gender)) {
       productWhere.gender = gender;
     }
 

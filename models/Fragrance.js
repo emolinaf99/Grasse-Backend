@@ -35,13 +35,13 @@ const Fragrance = sequelize.define('Fragrance', {
       allowNull: true
     },
     gender: {
-      type: DataTypes.ENUM('masculino', 'femenino', 'unisex'),
+      type: DataTypes.ENUM('masculino', 'femenino', 'unisex', 'todos'),
       allowNull: false,
       defaultValue: 'unisex',
       validate: {
         isIn: {
-          args: [['masculino', 'femenino', 'unisex']],
-          msg: 'El sexo debe ser masculino, femenino o unisex'
+          args: [['masculino', 'femenino', 'unisex', 'todos']],
+          msg: 'El género debe ser masculino, femenino, unisex o todos'
         }
       }
     },
