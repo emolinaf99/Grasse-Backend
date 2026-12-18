@@ -5,11 +5,19 @@ import Category from '../models/Category.js';
 import TypeVolume from '../models/TypeVolume.js';
 import sequelize from '../config/database.js';
 import { Op } from 'sequelize';
+import { toFragranceImagePath, removeFragranceImageFile } from '../utils/fragranceImage.js';
+
+// Si la operación falla, la foto que acaba de subir multer no debe quedar huérfana en el disco
+const discardUploadedImage = async (req) => {
+  if (req.file) {
+    await removeFragranceImageFile(toFragranceImagePath(req.file.filename));
+  }
+};
 
 // Obtener todas las fragancias con filtros
 export async function getAllFragrances(req, res) {
   try {
-    const { house_id, gender, is_featured, search, limit, offset, is_active } = req.query;
+    const { house_id, gender, is_featured, search, limit, offset, is_active, has_image } = req.query;
 
     const where = {};
 
@@ -24,6 +32,9 @@ export async function getAllFragrances(req, res) {
       where.gender = gender;
     }
     if (is_featured === 'true') where.is_featured = true;
+    // Filtro por foto del perfume original (sin foto se guarda siempre NULL)
+    if (has_image === 'true') where.image = { [Op.ne]: null };
+    if (has_image === 'false') where.image = null;
     if (search) {
       where.name = { [Op.like]: `%${search}%` };
     }
@@ -252,6 +263,8 @@ export async function createFragrance(req, res) {
 
     // Validar datos básicos
     if (!house_id || !name || !gender) {
+      await transaction.rollback();
+      await discardUploadedImage(req);
       return res.status(400).json({
         success: false,
         message: 'Faltan campos requeridos: house_id, name, gender'
@@ -268,10 +281,9 @@ export async function createFragrance(req, res) {
       middle_notes,
       base_notes,
       is_featured: is_featured === 'true' || is_featured === true,
-      is_active: true
+      is_active: true,
+      image: req.file ? toFragranceImagePath(req.file.filename) : null
     }, { transaction });
-
-    // Las fragancias ya no tienen imágenes
 
     // Crear variantes
     if (variants) {
@@ -322,9 +334,15 @@ export async function createFragrance(req, res) {
     });
 
   } catch (error) {
+    const wasCommitted = transaction.finished === 'commit';
+
     // Solo hacer rollback si la transacción no ha sido finalizada
     if (!transaction.finished) {
       await transaction.rollback();
+    }
+    // Si la fragancia no quedó guardada, la foto recién subida no se conserva
+    if (!wasCommitted) {
+      await discardUploadedImage(req);
     }
     console.error('Error al crear fragancia:', error);
 
@@ -359,18 +377,21 @@ export async function updateFragrance(req, res) {
       is_featured,
       is_active,
       variants,
-      keepExistingImages // IDs de imágenes a mantener
+      remove_image // 'true' para quitar la foto actual sin reemplazarla
     } = req.body;
 
     const fragrance = await Fragrance.findByPk(id, { transaction });
 
     if (!fragrance) {
       await transaction.rollback();
+      await discardUploadedImage(req);
       return res.status(404).json({
         success: false,
         message: 'Fragancia no encontrada'
       });
     }
+
+    const previousImage = fragrance.image;
 
     // Actualizar campos básicos
     if (house_id) fragrance.house_id = house_id;
@@ -383,9 +404,14 @@ export async function updateFragrance(req, res) {
     if (is_featured !== undefined) fragrance.is_featured = is_featured === 'true' || is_featured === true;
     if (is_active !== undefined) fragrance.is_active = is_active === 'true' || is_active === true;
 
-    await fragrance.save({ transaction });
+    // Foto del perfume original: una nueva reemplaza la actual; remove_image la quita
+    if (req.file) {
+      fragrance.image = toFragranceImagePath(req.file.filename);
+    } else if (remove_image === 'true' || remove_image === true) {
+      fragrance.image = null;
+    }
 
-    // Las fragancias ya no tienen imágenes
+    await fragrance.save({ transaction });
 
     // Actualizar variantes
     if (variants) {
@@ -422,6 +448,11 @@ export async function updateFragrance(req, res) {
 
     await transaction.commit();
 
+    // Ya guardada la fragancia, la foto anterior (reemplazada o quitada) se borra del disco
+    if (previousImage && previousImage !== fragrance.image) {
+      await removeFragranceImageFile(previousImage);
+    }
+
     // Retornar fragancia actualizada
     const updatedFragrance = await Fragrance.findByPk(id, {
       include: [
@@ -443,9 +474,15 @@ export async function updateFragrance(req, res) {
     });
 
   } catch (error) {
+    const wasCommitted = transaction.finished === 'commit';
+
     // Solo hacer rollback si la transacción no ha sido finalizada
     if (!transaction.finished) {
       await transaction.rollback();
+    }
+    // Si los cambios no quedaron guardados, la foto recién subida no se conserva
+    if (!wasCommitted) {
+      await discardUploadedImage(req);
     }
     console.error('Error al actualizar fragancia:', error);
 
@@ -496,7 +533,9 @@ export async function deleteFragrance(req, res) {
     }
 
     // Eliminar completamente si no tiene stock
+    const imagePath = fragrance.image;
     await fragrance.destroy();
+    await removeFragranceImageFile(imagePath);
 
     res.json({
       success: true,
@@ -575,6 +614,7 @@ export async function getMasVendidas(req, res) {
         f.name,
         f.description,
         f.gender,
+        f.image,
         f.house_id,
         h.name as house_name,
         h.logo as house_logo,
@@ -585,7 +625,7 @@ export async function getMasVendidas(req, res) {
       INNER JOIN orders o ON oi.order_id = o.id
       WHERE f.is_active = 1
         AND o.status IN ('confirmed', 'processing', 'finished', 'shipped', 'delivered')
-      GROUP BY f.id, f.name, f.description, f.gender, f.house_id, h.name, h.logo
+      GROUP BY f.id, f.name, f.description, f.gender, f.image, f.house_id, h.name, h.logo
       ORDER BY total_vendido DESC
       LIMIT 10
     `);
@@ -623,6 +663,7 @@ export async function getMasVendidas(req, res) {
           name: f.name,
           description: f.description,
           gender: f.gender,
+          image: f.image,
           house_id: f.house_id,
           house_name: f.house?.name,
           house_logo: f.house?.logo,
