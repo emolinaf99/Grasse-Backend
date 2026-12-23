@@ -1,6 +1,13 @@
 import multer from 'multer';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import {
+  FRAGRANCE_UPLOAD_DIR,
+  FRAGRANCE_IMAGE_EXTENSIONS,
+  toFragranceImagePath,
+  removeFragranceImageFile,
+  hasValidImageSignature
+} from '../utils/fragranceImage.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -56,6 +63,58 @@ export const uploadCategoryImage = multer({
     files: 1 // máximo 1 archivo para categorías
   }
 }).single('image');
+
+// Foto del perfume original de una fragancia (campo "image", una sola foto, JPG/PNG/WebP de hasta 5MB)
+const fragranceImageUpload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, FRAGRANCE_UPLOAD_DIR);
+    },
+    filename: (req, file, cb) => {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      cb(null, `fragrance-${uniqueSuffix}${FRAGRANCE_IMAGE_EXTENSIONS[file.mimetype]}`);
+    }
+  }),
+  fileFilter: (req, file, cb) => {
+    if (FRAGRANCE_IMAGE_EXTENSIONS[file.mimetype]) {
+      cb(null, true);
+    } else {
+      cb(new Error('Solo se permiten fotos JPG, PNG o WebP'), false);
+    }
+  },
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB
+    files: 1
+  }
+}).single('image');
+
+// Si la petición no es multipart (JSON) pasa de largo sin tocar nada. Si trae foto, además del
+// tipo declarado se revisa la firma real del archivo y los errores salen como 400 con un mensaje claro.
+export const uploadFragranceImage = (req, res, next) => {
+  fragranceImageUpload(req, res, async (error) => {
+    if (error) {
+      let message = error.message || 'No se pudo procesar la foto';
+
+      if (error.code === 'LIMIT_FILE_SIZE') {
+        message = 'La foto es demasiado grande. Máximo 5MB.';
+      } else if (error.code === 'LIMIT_UNEXPECTED_FILE' || error.code === 'LIMIT_FILE_COUNT') {
+        message = 'Envía una sola foto en el campo "image".';
+      }
+
+      return res.status(400).json({ success: false, message });
+    }
+
+    if (req.file && !(await hasValidImageSignature(req.file.path))) {
+      await removeFragranceImageFile(toFragranceImagePath(req.file.filename));
+      return res.status(400).json({
+        success: false,
+        message: 'El archivo no es una imagen válida (JPG, PNG o WebP).'
+      });
+    }
+
+    next();
+  });
+};
 
 export const handleMulterError = (error, req, res, next) => {
   if (error instanceof multer.MulterError) {

@@ -99,6 +99,13 @@ app.use(cors({
 app.use('/api/', apiRateLimit);
 app.use(generalRateLimit);
 
+// Fotos de los perfumes originales: cada subida tiene un nombre único y no cambia, así que el
+// navegador puede guardarlas un mes (el catálogo muestra muchas y se vuelven a pedir en cada visita)
+app.use('/uploads/fragrances', cors(), express.static(path.join(__dirname, 'public/uploads/fragrances'), {
+  maxAge: '30d',
+  immutable: true
+}));
+
 // Servir archivos estáticos con una configuración CORS más flexible
 app.use('/uploads', cors(), express.static(path.join(__dirname, 'public/uploads')));
 

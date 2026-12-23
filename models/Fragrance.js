@@ -60,6 +60,15 @@ const Fragrance = sequelize.define('Fragrance', {
       allowNull: true,
       comment: 'Notas de fondo separadas por comas'
     },
+    image: {
+      type: DataTypes.STRING(500),
+      allowNull: true,
+      comment: 'Ruta pública de la foto del perfume original en el que se inspira (/uploads/fragrances/...)',
+      // Sin foto siempre se guarda NULL (nunca cadena vacía), así el filtro has_image es exacto
+      set(value) {
+        this.setDataValue('image', value ? String(value) : null);
+      }
+    },
     is_active: {
       type: DataTypes.BOOLEAN,
       defaultValue: true

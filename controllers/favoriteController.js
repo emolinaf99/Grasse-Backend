@@ -77,6 +77,7 @@ export const getFavorites = async (req, res) => {
           id: fragrance.id,
           name: fragrance.name,
           gender: fragrance.gender,
+          image: fragrance.image,
           house: fragrance.house
         }
       };
